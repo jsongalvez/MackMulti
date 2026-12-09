@@ -19,8 +19,10 @@ Logger.Log(LogLevel.MackMulti, "Bot Version: v1.1.1", ConsoleColor.DarkCyan);
 Logger.Log(LogLevel.MackMulti, "Report any issues you encounter to me through discord @mackosu", ConsoleColor.DarkCyan);
 Logger.Log(LogLevel.MackMulti, "--------------------------------------------------------------------------------", ConsoleColor.White);
 
-string configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "../config.txt");
-Logger.Log(LogLevel.MackMulti, "Reading config file...", ConsoleColor.White);
+string configPath = Path.GetFullPath(
+	Environment.GetEnvironmentVariable("MACKMULTI_CONFIG")
+	?? Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "../config.txt"));
+Logger.Log(LogLevel.MackMulti, $"Reading config file ({configPath})...", ConsoleColor.White);
 var config = ConfigReader.ReadConfig(configPath);
 
 Logger.Log(LogLevel.MackMulti, "Initializing database...", ConsoleColor.White);
