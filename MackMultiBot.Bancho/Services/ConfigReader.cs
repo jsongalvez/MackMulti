@@ -24,7 +24,7 @@ namespace MackMultiBot.Bancho
 				if (string.IsNullOrWhiteSpace(line) || !line.Contains('=') || line.StartsWith("//"))
 					continue;
 
-				var parts = line.Split('=');
+				var parts = line.Split('=', 2);
 				if (parts.Length != 2)
 					continue;
 
