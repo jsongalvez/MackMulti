@@ -2,9 +2,9 @@
 using MackMultiBot.Bancho;
 using MackMultiBot.Database;
 using MackMultiBot.Logging;
-using System.Windows.Forms;
 
-Console.Title = "BotLogger";
+if (OperatingSystem.IsWindows())
+	Console.Title = "BotLogger";
 
 Logger.Log(LogLevel.MackMulti, "--------------------------------------------------------------------------------", ConsoleColor.White);
 Logger.Log(LogLevel.MackMulti, "    __  ___              __    __  ___        __ __   _ ", ConsoleColor.Green);
@@ -32,7 +32,5 @@ Logger.Log(LogLevel.MackMulti, "Starting Bot...", ConsoleColor.White);
 Logger.Log(LogLevel.MackMulti, "--------------------------------------------------------------------------------", ConsoleColor.White);
 Bot Bot = new(config);
 await Bot.StartAsync();
-
-Application.Run(new MessengerForm(Bot));
 
 await Task.Delay(-1);
