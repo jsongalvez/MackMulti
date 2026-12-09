@@ -2,6 +2,7 @@
 using MackMultiBot.Bancho;
 using MackMultiBot.Database;
 using MackMultiBot.Logging;
+using MackMultiBot.Services;
 using System.Runtime.InteropServices;
 
 if (OperatingSystem.IsWindows())
@@ -36,6 +37,20 @@ if (args.Contains("--check-config"))
 	await using var db = new BotDatabaseContext();
 	bool canConnect = await db.Database.CanConnectAsync();
 	Logger.Log(LogLevel.Info, $"Check passed: Lobby='{config.LobbyName}', LimitDifficulty={config.LimitDifficulty}, LimitMapLength={config.LimitMapLength}, Mods=[{string.Join(", ", config.Mods)}], Size={config.Size}, DbCanConnect={canConnect}");
+	return;
+}
+
+int testTagsIdx = Array.IndexOf(args, "--test-tags");
+if (testTagsIdx >= 0 && testTagsIdx + 1 < args.Length)
+{
+	var tagService = new BeatmapTagService(config.ApiClientId, config.ApiClientSecret);
+	foreach (var rawId in args[(testTagsIdx + 1)..])
+	{
+		if (!int.TryParse(rawId, out int bid))
+			continue;
+		var res = await tagService.GetBeatmapTagsAsync(bid);
+		Console.WriteLine(res == null ? $"[{bid}] null" : $"[{bid}] {BeatmapTagService.FormatTagsReply(res)}");
+	}
 	return;
 }
 
