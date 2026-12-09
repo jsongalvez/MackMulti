@@ -14,9 +14,53 @@ namespace MackMultiBot.Services
 		};
 
 		private readonly SemaphoreSlim _tokenLock = new(1, 1);
+		private readonly SemaphoreSlim _catalogLock = new(1, 1);
 
 		private string? _accessToken;
 		private DateTimeOffset _tokenExpiresAt = DateTimeOffset.MinValue;
+
+		private Dictionary<int, string> _tagCatalog = [];
+		private DateTimeOffset _catalogExpiresAt = DateTimeOffset.MinValue;
+
+		private async Task<Dictionary<int, string>> GetTagCatalogAsync(bool forceRefresh, CancellationToken cancellationToken)
+		{
+			if (!forceRefresh && _tagCatalog.Count > 0 && DateTimeOffset.UtcNow < _catalogExpiresAt)
+				return _tagCatalog;
+
+			await _catalogLock.WaitAsync(cancellationToken);
+			try
+			{
+				if (!forceRefresh && _tagCatalog.Count > 0 && DateTimeOffset.UtcNow < _catalogExpiresAt)
+					return _tagCatalog;
+
+				var json = await GetJsonAsync("https://osu.ppy.sh/api/v2/tags", cancellationToken);
+				var tags = json?["tags"] as JArray;
+				if (tags == null)
+					return _tagCatalog;
+
+				Dictionary<int, string> updated = [];
+				foreach (var item in tags.OfType<JObject>())
+				{
+					int id = item.Value<int?>("id") ?? 0;
+					string? name = item.Value<string>("name");
+					if (id > 0 && !string.IsNullOrWhiteSpace(name))
+						updated[id] = name;
+				}
+
+				if (updated.Count > 0)
+				{
+					_tagCatalog = updated;
+					_catalogExpiresAt = DateTimeOffset.UtcNow.AddHours(24);
+					Logger.Log(LogLevel.Trace, $"BeatmapTagService: Cached {updated.Count} osu! v2 tags");
+				}
+
+				return _tagCatalog;
+			}
+			finally
+			{
+				_catalogLock.Release();
+			}
+		}
 
 		private async Task<JObject?> GetJsonAsync(string url, CancellationToken cancellationToken)
 		{
