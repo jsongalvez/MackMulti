@@ -92,6 +92,41 @@ namespace MackMultiBot.Services
 			return new BeatmapTagsResult(beatmapId, setId, artist, title, version, resolved);
 		}
 
+		public static string FormatTagsReply(BeatmapTagsResult result, int maxTags = 8, int maxLength = 400)
+		{
+			string mapLabel = string.IsNullOrWhiteSpace(result.Artist)
+				? $"{result.Title} [{result.Version}]"
+				: $"{result.Artist} - {result.Title} [{result.Version}]";
+
+			string mapLink = $"[https://osu.ppy.sh/b/{result.BeatmapId} {mapLabel}]";
+
+			if (result.Tags.Count == 0)
+				return $"No user tags found for {mapLink}.";
+
+			string prefix = $"Map tags for {mapLink}: ";
+			List<string> rendered = [];
+			int currentLength = prefix.Length;
+
+			foreach (var tag in result.Tags.Take(maxTags))
+			{
+				string token = $"{tag.Name} ({tag.Count})";
+				int addedLength = (rendered.Count > 0 ? 2 : 0) + token.Length;
+
+				if (rendered.Count > 0 && currentLength + addedLength > maxLength)
+					break;
+
+				rendered.Add(token);
+				currentLength += addedLength;
+			}
+
+			int remaining = result.Tags.Count - rendered.Count;
+			string suffix = remaining > 0 ? $" (+{remaining} more)" : string.Empty;
+			if (currentLength + suffix.Length > maxLength)
+				suffix = string.Empty;
+
+			return prefix + string.Join(", ", rendered) + suffix;
+		}
+
 		private async Task<Dictionary<int, string>> GetTagCatalogAsync(bool forceRefresh, CancellationToken cancellationToken)
 		{
 			if (!forceRefresh && _tagCatalog.Count > 0 && DateTimeOffset.UtcNow < _catalogExpiresAt)
