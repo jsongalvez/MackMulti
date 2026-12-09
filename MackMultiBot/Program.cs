@@ -46,6 +46,22 @@ using var sigTerm = PosixSignalRegistration.Create(PosixSignal.SIGTERM, ctx =>
 	shutdownCts.Cancel();
 });
 
+if (!Console.IsInputRedirected)
+{
+	_ = Task.Run(() =>
+	{
+		while (!shutdownCts.IsCancellationRequested)
+		{
+			string? line = Console.ReadLine();
+			if (line == null)
+				break;
+			string message = line.Trim();
+			if (!string.IsNullOrEmpty(message) && !string.IsNullOrEmpty(Bot.BanchoConnection.MessageHandler.ChannelId))
+				Bot.BanchoConnection.MessageHandler.SendMessage(Bot.BanchoConnection.MessageHandler.ChannelId, message);
+		}
+	}, shutdownCts.Token);
+}
+
 try
 {
 	await Task.Delay(Timeout.Infinite, shutdownCts.Token);
