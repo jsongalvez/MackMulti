@@ -2,6 +2,7 @@
 using MackMultiBot.Bancho;
 using MackMultiBot.Database;
 using MackMultiBot.Logging;
+using System.Runtime.InteropServices;
 
 if (OperatingSystem.IsWindows())
 	Console.Title = "BotLogger";
@@ -33,4 +34,24 @@ Logger.Log(LogLevel.MackMulti, "------------------------------------------------
 Bot Bot = new(config);
 await Bot.StartAsync();
 
-await Task.Delay(-1);
+using var shutdownCts = new CancellationTokenSource();
+Console.CancelKeyPress += (_, e) =>
+{
+	e.Cancel = true;
+	shutdownCts.Cancel();
+};
+using var sigTerm = PosixSignalRegistration.Create(PosixSignal.SIGTERM, ctx =>
+{
+	ctx.Cancel = true;
+	shutdownCts.Cancel();
+});
+
+try
+{
+	await Task.Delay(Timeout.Infinite, shutdownCts.Token);
+}
+catch (OperationCanceledException)
+{
+	Logger.Log(LogLevel.Info, "Shutdown signal received, disconnecting from Bancho...");
+	await Bot.BanchoConnection.StopAsync();
+}
