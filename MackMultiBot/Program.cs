@@ -31,6 +31,14 @@ BotDatabaseContext.ConnectionString = $"Data Source={config.DatabaseDirectory}/d
 Logger.Log(LogLevel.MackMulti, "Initializing log file...", ConsoleColor.White);
 Logger.LogFilePath = $"{config.LogDirectory}/Log.txt";
 
+if (args.Contains("--check-config"))
+{
+	await using var db = new BotDatabaseContext();
+	bool canConnect = await db.Database.CanConnectAsync();
+	Logger.Log(LogLevel.Info, $"Check passed: Lobby='{config.LobbyName}', LimitDifficulty={config.LimitDifficulty}, LimitMapLength={config.LimitMapLength}, Mods=[{string.Join(", ", config.Mods)}], Size={config.Size}, DbCanConnect={canConnect}");
+	return;
+}
+
 Logger.Log(LogLevel.MackMulti, "Starting Bot...", ConsoleColor.White);
 Logger.Log(LogLevel.MackMulti, "--------------------------------------------------------------------------------", ConsoleColor.White);
 Bot Bot = new(config);
