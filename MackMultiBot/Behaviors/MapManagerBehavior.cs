@@ -7,7 +7,9 @@ using MackMultiBot.Interfaces;
 using OsuSharp.Models.Beatmaps;
 using MackMultiBot.Logging;
 using MackMultiBot.Database.Databases;
+using MackMultiBot.Services;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace MackMultiBot.Behaviors
 {
@@ -44,7 +46,7 @@ namespace MackMultiBot.Behaviors
 		{
 			var ruleConfig = commandContext.Lobby?.LobbyConfiguration.RuleConfig;
 
-			if (ruleConfig == null)
+			if (ruleConfig == null || (!ruleConfig.LimitDifficulty && !ruleConfig.LimitMapLength))
 			{
 				commandContext.Reply("This lobby has no rule configuration set up.");
 				return;
@@ -65,7 +67,59 @@ namespace MackMultiBot.Behaviors
 		{
 			int mapsetId = Data.BeatmapInfo.SetId;
 
-			commandContext.Reply($"[https://beatconnect.io/b/{mapsetId} BeatConnect] | [https://osu.direct/d/{mapsetId} osu.direct] | [https://catboy.best/d/{mapsetId} catboy.best]");
+			commandContext.Reply($"[https://osu.ppy.sh/beatmapsets/{mapsetId}/download osu!] | [https://beatconnect.io/b/{mapsetId} BeatConnect] | [https://dl.sayobot.cn/beatmaps/download/full/{mapsetId} Sayobot] | [https://api.nerinyan.moe/d/{mapsetId} Nerinyan] | [https://catboy.best/d/{mapsetId} Mino]");
+		}
+
+		[BotEvent(BotEventType.Command, "maptags")]
+		public async Task OnMapTagsCommand(CommandContext commandContext)
+		{
+			int beatmapId = 0;
+			int? beatmapSetId = null;
+
+			if (commandContext.Args.Length > 0)
+			{
+				string rawArg = commandContext.Args[0].Trim();
+				var idMatch = Regex.Match(rawArg, @"(\d+)$");
+				if (!idMatch.Success || !int.TryParse(idMatch.Groups[1].Value, out beatmapId) || beatmapId <= 0)
+				{
+					commandContext.Reply("Usage: !mt [beatmap_id]");
+					return;
+				}
+			}
+			else
+			{
+				beatmapId = Data.BeatmapInfo.Id;
+				beatmapSetId = Data.BeatmapInfo.SetId > 0 ? Data.BeatmapInfo.SetId : null;
+
+				if (beatmapId <= 0 && context.MultiplayerLobby.CurrentBeatmap?.Id is int currentId && currentId > 0)
+				{
+					beatmapId = currentId;
+					beatmapSetId = null;
+				}
+			}
+
+			if (beatmapId <= 0)
+			{
+				commandContext.Reply("No beatmap is currently selected.");
+				return;
+			}
+
+			try
+			{
+				var result = await context.Lobby.Bot.BeatmapTagService.GetBeatmapTagsAsync(beatmapId, beatmapSetId);
+				if (result == null)
+				{
+					commandContext.Reply($"Could not fetch map tags for beatmap {beatmapId}.");
+					return;
+				}
+
+				commandContext.Reply(BeatmapTagService.FormatTagsReply(result));
+			}
+			catch (Exception e)
+			{
+				Logger.Log(LogLevel.Error, $"MapManagerBehavior: Error fetching map tags for beatmap {beatmapId}: {e}");
+				commandContext.Reply("Failed to fetch map tags from osu! API.");
+			}
 		}
 
 		[BotEvent(BotEventType.Command, "overriderules")]

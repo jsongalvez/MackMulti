@@ -7,6 +7,7 @@ using MackMultiBot.Database;
 using MackMultiBot.Database.Entities;
 using MackMultiBot.Interfaces;
 using MackMultiBot.Logging;
+using MackMultiBot.Services;
 using Microsoft.EntityFrameworkCore;
 using OsuSharp;
 
@@ -17,6 +18,7 @@ namespace MackMultiBot
 		public ILobby? Lobby { get; private set; }
 		public BanchoConnection BanchoConnection { get; } = new(botConfiguration);
 		public OsuApiClient OsuApiClient { get; } = new(botConfiguration.ApiClientId, botConfiguration.ApiClientSecret);
+		public BeatmapTagService BeatmapTagService { get; } = new(botConfiguration.ApiClientId, botConfiguration.ApiClientSecret);
 
 		public CommandProcessor? CommandProcessor { get; private set; }
 

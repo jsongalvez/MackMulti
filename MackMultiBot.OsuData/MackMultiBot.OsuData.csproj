@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net9.0-windows</TargetFramework>
+    <TargetFramework>net9.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
@@ -12,10 +12,10 @@
 
   <ItemGroup>
     <Reference Include="BanchoSharp">
-      <HintPath>..\..\Forks\BanchoSharp\BanchoSharp\bin\Release\net6.0\BanchoSharp.dll</HintPath>
+      <HintPath>..\libs\BanchoSharp.dll</HintPath>
     </Reference>
     <Reference Include="OsuSharp">
-      <HintPath>..\..\Forks\osu-sharp\OsuSharp\bin\Debug\netstandard2.0\Release\net8.0\OsuSharp.dll</HintPath>
+      <HintPath>..\libs\OsuSharp.dll</HintPath>
     </Reference>
   </ItemGroup>
 

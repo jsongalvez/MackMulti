@@ -37,6 +37,12 @@ Links to this page
 Displays statistics of the currently picked beatmap.
 
 ---
+## `!maptags`
+**Aliases:** `!mt`, `!tags`  
+**Parameters:** `[beatmap_id]` (optional)  
+Displays the top osu! community user tags for the currently picked beatmap (or a specified beatmap ID).
+
+---
 ## `!mirror`
 **Aliases:** `!m`  
 Provides alternative beatmap download links, known as *mirrors*.
