@@ -6,6 +6,21 @@ using System.Net.Http.Headers;
 
 namespace MackMultiBot.Services
 {
+	public sealed record BeatmapTagCount(int TagId, string Name, int Count);
+
+	public sealed record BeatmapTagsResult(
+		int BeatmapId,
+		int BeatmapSetId,
+		string Artist,
+		string Title,
+		string Version,
+		IReadOnlyList<BeatmapTagCount> Tags);
+
+	/// <summary>
+	/// Fetches osu! API v2 community beatmap user tags (top_tag_ids + /api/v2/tags).
+	/// OsuSharp does not expose /api/v2/tags or top_tag_ids, and GET /api/v2/beatmaps/{id}
+	/// omits top_tag_ids, so this service resolves the set via /api/v2/beatmapsets/{setId}.
+	/// </summary>
 	public sealed class BeatmapTagService(string clientId, string clientSecret)
 	{
 		private static readonly HttpClient Http = new()
@@ -21,6 +36,61 @@ namespace MackMultiBot.Services
 
 		private Dictionary<int, string> _tagCatalog = [];
 		private DateTimeOffset _catalogExpiresAt = DateTimeOffset.MinValue;
+
+		public async Task<BeatmapTagsResult?> GetBeatmapTagsAsync(int beatmapId, int? beatmapSetId = null, CancellationToken cancellationToken = default)
+		{
+			if (beatmapId <= 0)
+				return null;
+
+			int setId = beatmapSetId ?? 0;
+			if (setId <= 0)
+			{
+				var beatmapJson = await GetJsonAsync($"https://osu.ppy.sh/api/v2/beatmaps/{beatmapId}", cancellationToken);
+				if (beatmapJson == null)
+					return null;
+
+				setId = beatmapJson.Value<int?>("beatmapset_id") ?? 0;
+				if (setId <= 0)
+					return null;
+			}
+
+			var setJson = await GetJsonAsync($"https://osu.ppy.sh/api/v2/beatmapsets/{setId}", cancellationToken);
+			if (setJson == null)
+				return null;
+
+			var beatmaps = setJson["beatmaps"] as JArray;
+			var beatmapObj = beatmaps?.OfType<JObject>().FirstOrDefault(b => b.Value<int?>("id") == beatmapId);
+			if (beatmapObj == null)
+				return null;
+
+			string artist = setJson.Value<string>("artist") ?? string.Empty;
+			string title = setJson.Value<string>("title") ?? string.Empty;
+			string version = beatmapObj.Value<string>("version") ?? string.Empty;
+
+			var rawTopTags = (beatmapObj["top_tag_ids"] as JArray)?
+				.OfType<JObject>()
+				.Select(t => (TagId: t.Value<int?>("tag_id") ?? 0, Count: t.Value<int?>("count") ?? 0))
+				.Where(t => t.TagId > 0 && t.Count > 0)
+				.ToList() ?? [];
+
+			if (rawTopTags.Count == 0)
+				return new BeatmapTagsResult(beatmapId, setId, artist, title, version, []);
+
+			var catalog = await GetTagCatalogAsync(forceRefresh: false, cancellationToken);
+			if (rawTopTags.Any(t => !catalog.ContainsKey(t.TagId)))
+				catalog = await GetTagCatalogAsync(forceRefresh: true, cancellationToken);
+
+			var resolved = rawTopTags
+				.Select(t => new BeatmapTagCount(
+					t.TagId,
+					catalog.TryGetValue(t.TagId, out var name) ? name : $"tag#{t.TagId}",
+					t.Count))
+				.OrderByDescending(t => t.Count)
+				.ThenBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
+				.ToList();
+
+			return new BeatmapTagsResult(beatmapId, setId, artist, title, version, resolved);
+		}
 
 		private async Task<Dictionary<int, string>> GetTagCatalogAsync(bool forceRefresh, CancellationToken cancellationToken)
 		{
