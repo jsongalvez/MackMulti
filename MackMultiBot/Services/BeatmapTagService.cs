@@ -103,7 +103,7 @@ namespace MackMultiBot.Services
 			if (result.Tags.Count == 0)
 				return $"No user tags found for {mapLink}.";
 
-			string prefix = $"Map tags for {mapLink}: ";
+			string prefix = $"";
 			List<string> rendered = [];
 			int currentLength = prefix.Length;
 
