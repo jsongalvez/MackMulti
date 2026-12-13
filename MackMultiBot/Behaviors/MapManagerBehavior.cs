@@ -262,10 +262,25 @@ namespace MackMultiBot.Behaviors
 		{
 			var lobbyName = context.Lobby.LobbyConfiguration.Name;
 
-			foreach (var username in Data.PlayersToPing)
+			var link = LobbyJoinLink.ForPublicLobby(context.Lobby);
+			foreach (var username in Data.PlayersToPing.Distinct(StringComparer.OrdinalIgnoreCase))
 			{
-				context.Lobby.BanchoConnection.MessageHandler.SendMessage($"{username}", $"The match in {lobbyName} has finished, you will receive an invite shortly.");
-				context.MultiplayerLobby.InviteAsync(username);
+				if (link != null)
+				{
+					context.Lobby.BanchoConnection.MessageHandler.SendMessage(username, $"The match in {lobbyName} has finished. {link}");
+					continue;
+				}
+
+				// Keep Bancho's existing native invitation flow for players in passworded rooms.
+				if (!string.IsNullOrEmpty(context.Lobby.LobbyConfiguration.Password))
+				{
+					context.Lobby.BanchoConnection.MessageHandler.SendMessage(username, $"The match in {lobbyName} has finished, you will receive an invite shortly.");
+					_ = context.MultiplayerLobby.InviteAsync(username);
+				}
+				else
+				{
+					context.Lobby.BanchoConnection.MessageHandler.SendMessage(username, $"The match in {lobbyName} has finished, but the public join link is unavailable.");
+				}
 			}
 
 			Data.PlayersToPing.Clear();

@@ -125,7 +125,7 @@ DM the bot to get a clickable invite link to its current public lobby. It doesn'
 ## `!timeleft`
 **Aliases:** `!tl`  
 **Parameters:** `ping` (optional)  
-Displays the remaining time of a beatmap currently being played. Optional ping to notify you on match completion.
+Displays the estimated time left on the current beatmap. With `ping`, get the same public lobby join link as `!join` when the match finishes (a native invite in a passworded lobby).
 
 ---
 ## `!totalplaytime`
