@@ -118,6 +118,10 @@ Creates a vote to start the match. If user is host, starts the match after speci
 Stops a start-match timer.
 
 ---
+## `!join`
+DM the bot to get a clickable invite link to its current public lobby. It doesn't open a new room or share a room password.
+
+---
 ## `!timeleft`
 **Aliases:** `!tl`  
 **Parameters:** `ping` (optional)  
