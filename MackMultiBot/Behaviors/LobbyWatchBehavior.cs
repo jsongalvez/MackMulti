@@ -1,6 +1,8 @@
 ﻿using MackMultiBot.Behaviors.Data;
+using MackMultiBot.Database;
 using MackMultiBot.Interfaces;
 using MackMultiBot.Logging;
+using Microsoft.EntityFrameworkCore;
 
 namespace MackMultiBot.Behaviors
 {
@@ -20,31 +22,44 @@ namespace MackMultiBot.Behaviors
 		[BotEvent(BotEventType.TimerFinished, "LobbyWatchTimer")]
 		public void OnWatchTimerElapsed()
 		{
-			if ((DateTime.UtcNow - Data.RecentEventTime).TotalHours >= 0.75)
-			{
-				Logger.Log(LogLevel.Warn, "No lobby events in the past 45 minutes, attempting restart.");
+			var lobby = context.Lobby;
+			var timers = lobby.TimerHandler;
+			timers?.FindOrCreateTimer("LobbyWatchTimer").Start(TimeSpan.FromMinutes(5));
 
-				var lobby = context.Lobby;
-
-				_ = Task.Run(async () =>
-				{
-					try
-					{
-						// Shoot an mp close into the void to make sure no duplicate lobbies are running before relaunching a new one
-						context.SendMessage("!mp close");
-						lobby.RemoveInstance();
-						await lobby.ConnectOrCreateAsync(true);
-					}
-					catch (Exception e)
-					{
-						Logger.Log(LogLevel.Error, $"LobbyWatchBehavior: Failed to re-create to the lobby. Exception: {e}");
-					}
-				});
-
+			// Silence warrants a check, never a close. Shutdown drains this event pump, so reconnect off it.
+			var room = lobby.MultiplayerLobby;
+			var connection = lobby.BanchoConnection;
+			var client = connection.BanchoClient;
+			if (room == null || timers == null || !connection.IsConnected || client == null ||
+				DateTime.UtcNow - Data.RecentEventTime < TimeSpan.FromMinutes(45))
 				return;
-			}
 
-			context.Lobby.TimerHandler?.FindOrCreateTimer("LobbyWatchTimer").Start(TimeSpan.FromMinutes(5));
+			_ = Task.Run(async () =>
+			{
+				try
+				{
+					using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+					var ended = await lobby.Bot.BeatmapTagService.HasMatchEndedAsync(room.Id, timeout.Token);
+					if (ended == null)
+						Logger.Log(LogLevel.Warn, $"LobbyWatchBehavior: Could not verify {room.ChannelName}; keeping the room.");
+					if (ended != true)
+						return;
+
+					// An intentional !close removes the saved room. Never act on a superseded connection or instance.
+					await using var db = new BotDatabaseContext();
+					if (!await db.LobbyInstances.AnyAsync(x => x.Channel == room.ChannelName, timeout.Token) ||
+						lobby.MultiplayerLobby != room || lobby.TimerHandler != timers || lobby.ChannelId != room.ChannelName ||
+						!connection.IsConnected || connection.BanchoClient != client || connection.MessageHandler.ChannelId != room.ChannelName)
+						return;
+
+					// Rejoin the saved ID first. Only the normal missing-channel path should create a replacement.
+					await lobby.ConnectOrCreateAsync();
+				}
+				catch (Exception e)
+				{
+					Logger.Log(LogLevel.Warn, $"LobbyWatchBehavior: Check or recovery failed for {room.ChannelName}: {e.Message}");
+				}
+			});
 		}
 
 		#region Events

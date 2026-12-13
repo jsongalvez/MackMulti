@@ -167,6 +167,22 @@ namespace MackMultiBot.Services
 			}
 		}
 
+		// Share the existing public-scope osu! client. A completed game is not a closed match.
+		internal async Task<bool?> HasMatchEndedAsync(long matchId, CancellationToken cancellationToken)
+		{
+			var json = await GetJsonAsync($"https://osu.ppy.sh/api/v2/matches/{matchId}?limit=1", cancellationToken);
+			if (json?["match"] is not JObject match || match["id"]?.Type != JTokenType.Integer || match.Value<long>("id") != matchId)
+				return null;
+
+			var end = match["end_time"];
+			return end?.Type switch
+			{
+				JTokenType.Null => false,
+				JTokenType.Date when (DateTimeOffset)end <= DateTimeOffset.UtcNow => true,
+				_ => null
+			};
+		}
+
 		private async Task<JObject?> GetJsonAsync(string url, CancellationToken cancellationToken)
 		{
 			for (int attempt = 0; attempt < 2; attempt++)
