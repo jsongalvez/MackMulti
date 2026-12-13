@@ -2,6 +2,7 @@
 using MackMultiBot.Database.Databases;
 using MackMultiBot.Interfaces;
 using MackMultiBot.Logging;
+using MackMultiBot.Services;
 using System.Reflection;
 
 namespace MackMultiBot
@@ -56,6 +57,13 @@ namespace MackMultiBot
 		{
 			if (message.IsBanchoBotMessage || !message.Content.StartsWith("!") || message.Content.StartsWith("!mp") || message.Content.StartsWith("!roll"))
 				return;
+
+			if (message.IsDirect && message.Content.Trim().Equals("!join", StringComparison.OrdinalIgnoreCase))
+			{
+				var link = LobbyJoinLink.ForPublicLobby(bot.Lobby);
+				bot.BanchoConnection.MessageHandler.SendMessage(message.Sender, link ?? "No public lobby is available right now.");
+				return;
+			}
 
 			string[] args = message.Content.Split(' ');
 			var command = _commands.FirstOrDefault(x => x.Command.ToLower() == args[0][1..].ToLower() || x.Aliases?.Contains(args[0][1..].ToLower()) == true);
