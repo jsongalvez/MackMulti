@@ -12,6 +12,8 @@ namespace MackMultiBot.Data
 
 		public List<string> Votes { get; set; } = [];
 
+		public int? RequiredVotesOverride { get; set; }
+
 		static readonly TimeSpan Cooldown = TimeSpan.FromSeconds(4);
 		readonly object _lock = new();
 		DateTime _cooldownUntil = DateTime.MinValue;
@@ -36,9 +38,9 @@ namespace MackMultiBot.Data
 					Votes.Add(player.Name);
 
 				int playerCount = lobby.MultiplayerLobby!.Players.Count;
-				int requiredVotes = requiredRatio.HasValue
+				int requiredVotes = RequiredVotesOverride ?? (requiredRatio.HasValue
 					? Math.Max((int)Math.Ceiling(playerCount * requiredRatio.Value), 1)
-					: Math.Max(playerCount / 2 + 1, 1);
+					: Math.Max(playerCount / 2 + 1, 1));
 
 				if (Votes.Count >= requiredVotes)
 				{
@@ -70,6 +72,7 @@ namespace MackMultiBot.Data
 		{
 			IsActive = false;
 			Votes.Clear();
+			RequiredVotesOverride = null;
 			_cooldownUntil = DateTime.UtcNow + Cooldown;
 		}
 

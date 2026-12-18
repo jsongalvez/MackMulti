@@ -4,6 +4,7 @@ using MackMultiBot.Data;
 using MackMultiBot.Database;
 using MackMultiBot.Database.Entities;
 using MackMultiBot.Interfaces;
+using OsuSharp.Enums;
 using OsuSharp.Models.Beatmaps;
 using MackMultiBot.Logging;
 using MackMultiBot.Database.Databases;
@@ -153,7 +154,10 @@ namespace MackMultiBot.Behaviors
 		{
 			// Prevents the bot from applying the same map repeatedly
 			if (beatmapShell.Id == Data.LastBotAppliedBeatmapId)
+			{
+				Data.LastBotAppliedBeatmapId = 0;
 				return;
+			}
 
 			try
 			{
@@ -225,7 +229,7 @@ namespace MackMultiBot.Behaviors
 		{
 			Data.LastMatchStartTime = DateTime.UtcNow;
             // Some guy gave me money for this okay. https://osu.ppy.sh/b/4009988
-            bool isTheMagician = Data.LastBotAppliedBeatmapId == 4009988;
+            bool isTheMagician = Data.LastValidBeatmapId == 4009988;
 
             if (Data.RuleOverrideActive || isTheMagician)
 			{
@@ -242,13 +246,13 @@ namespace MackMultiBot.Behaviors
 			await Task.Delay(5000);
 
 			// Map validation
-			var beatmapInfo = await context.UsingApiClient(async (apiClient) => await apiClient.GetBeatmapAsync(Data.LastBotAppliedBeatmapId));
-			var difficultyAttributes = await context.UsingApiClient(async (apiClient) => await apiClient.GetDifficultyAttributesAsync(Data.LastBotAppliedBeatmapId));
+			var beatmapInfo = await context.UsingApiClient(async (apiClient) => await apiClient.GetBeatmapAsync(Data.LastValidBeatmapId));
+			var difficultyAttributes = await context.UsingApiClient(async (apiClient) => await apiClient.GetDifficultyAttributesAsync(Data.LastValidBeatmapId));
 
 			if ((context.MultiplayerLobby.Mods & Mods.DoubleTime) != 0)
 			{
 				Logger.Log(LogLevel.Trace, "MapManagerBehavior: DT ENABLED");
-				difficultyAttributes = await context.UsingApiClient(async (apiClient) => await apiClient.GetDifficultyAttributesAsync(Data.LastBotAppliedBeatmapId, ["DT"]));
+				difficultyAttributes = await context.UsingApiClient(async (apiClient) => await apiClient.GetDifficultyAttributesAsync(Data.LastValidBeatmapId, ["DT"]));
 			}
 
 			if (beatmapInfo == null)
@@ -325,6 +329,24 @@ namespace MackMultiBot.Behaviors
 			context.SendMessage($"!mp map {beatmapId} 0");
 		}
 
+		async Task HandleRulesetSkipThresholdAsync(BeatmapExtended beatmapInfo)
+		{
+			var skipVote = context.Lobby.VoteHandler?.FindOrCreateVote("skip", "Skip the host", 0.3);
+			if (beatmapInfo.Ruleset != Ruleset.Osu)
+			{
+				if (skipVote != null)
+					skipVote.RequiredVotesOverride = 1;
+				context.SendMessage("Are you sure that whatever it is you are doing is worth it?");
+				await Task.Delay(1500);
+				if (Data.LastValidBeatmapId == beatmapInfo.Id)
+					context.SendMessage("Skip the host vote (0/1)");
+			}
+			else if (skipVote != null)
+			{
+				skipVote.RequiredVotesOverride = null;
+			}
+		}
+
 		async Task EnforceLobbyRules(BeatmapExtended beatmapInfo, DifficultyAttributes difficultyAttributes, MapValidationResult validationResult, LobbyRuleConfiguration lobbyRuleConfig, int mods = 0)
 		{
 			var beatmapSet = (beatmapInfo as Beatmap).Set;
@@ -348,13 +370,13 @@ namespace MackMultiBot.Behaviors
 				};
 
 				Data.LastValidBeatmapId = Data.BeatmapInfo.Id;
+				Data.LastBotAppliedBeatmapId = 0;
 				Data.RequiresDoubleTime = false;
 
 				await context.Lobby.BehaviorEventProcessor!.OnBehaviorEvent("NewMap");
 
-				ApplyBeatmap(beatmapInfo.Id); // have the bot set the map so that it is always on the latest version.
-
 				SendBeatmapInfo(beatmapInfo, difficultyAttributes);
+				await HandleRulesetSkipThresholdAsync(beatmapInfo);
 
                 if (!Data.RuleOverrideActive && isTheMagician)
                     context.SendMessage("This map was brought to you by [https://osu.ppy.sh/users/22680854 svtzx]");
@@ -379,13 +401,13 @@ namespace MackMultiBot.Behaviors
 				};
 
 				Data.LastValidBeatmapId = Data.BeatmapInfo.Id;
+				Data.LastBotAppliedBeatmapId = 0;
 				Data.RequiresDoubleTime = (mods & (int)Mods.DoubleTime) != 0;
 
 				await context.Lobby.BehaviorEventProcessor!.OnBehaviorEvent("NewMap");
 
-				ApplyBeatmap(beatmapInfo.Id); // have the bot set the map so that it is always on the latest version.
-
 				SendBeatmapInfo(beatmapInfo, difficultyAttributes);
+				await HandleRulesetSkipThresholdAsync(beatmapInfo);
 				return;
 			}
 
