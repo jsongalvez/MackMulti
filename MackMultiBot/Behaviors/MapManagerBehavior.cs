@@ -4,6 +4,7 @@ using MackMultiBot.Data;
 using MackMultiBot.Database;
 using MackMultiBot.Database.Entities;
 using MackMultiBot.Interfaces;
+using OsuSharp.Enums;
 using OsuSharp.Models.Beatmaps;
 using MackMultiBot.Logging;
 using MackMultiBot.Database.Databases;
@@ -328,6 +329,24 @@ namespace MackMultiBot.Behaviors
 			context.SendMessage($"!mp map {beatmapId} 0");
 		}
 
+		async Task HandleRulesetSkipThresholdAsync(BeatmapExtended beatmapInfo)
+		{
+			var skipVote = context.Lobby.VoteHandler?.FindOrCreateVote("skip", "Skip the host", 0.3);
+			if (beatmapInfo.Ruleset != Ruleset.Osu)
+			{
+				if (skipVote != null)
+					skipVote.RequiredVotesOverride = 1;
+				context.SendMessage("Are you sure that whatever it is you are doing is worth it?");
+				await Task.Delay(1500);
+				if (Data.LastValidBeatmapId == beatmapInfo.Id)
+					context.SendMessage("Skip the host vote (0/1)");
+			}
+			else if (skipVote != null)
+			{
+				skipVote.RequiredVotesOverride = null;
+			}
+		}
+
 		async Task EnforceLobbyRules(BeatmapExtended beatmapInfo, DifficultyAttributes difficultyAttributes, MapValidationResult validationResult, LobbyRuleConfiguration lobbyRuleConfig, int mods = 0)
 		{
 			var beatmapSet = (beatmapInfo as Beatmap).Set;
@@ -357,6 +376,7 @@ namespace MackMultiBot.Behaviors
 				await context.Lobby.BehaviorEventProcessor!.OnBehaviorEvent("NewMap");
 
 				SendBeatmapInfo(beatmapInfo, difficultyAttributes);
+				await HandleRulesetSkipThresholdAsync(beatmapInfo);
 
                 if (!Data.RuleOverrideActive && isTheMagician)
                     context.SendMessage("This map was brought to you by [https://osu.ppy.sh/users/22680854 svtzx]");
@@ -387,6 +407,7 @@ namespace MackMultiBot.Behaviors
 				await context.Lobby.BehaviorEventProcessor!.OnBehaviorEvent("NewMap");
 
 				SendBeatmapInfo(beatmapInfo, difficultyAttributes);
+				await HandleRulesetSkipThresholdAsync(beatmapInfo);
 				return;
 			}
 

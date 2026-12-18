@@ -9,6 +9,8 @@ namespace MackMultiBot.Interfaces
 
 		public List<string> Votes { get; set; }
 
+		public int? RequiredVotesOverride { get; set; }
+
 		public bool AddPlayerVote(IMultiplayerPlayer player);
 
 		public void Abort();
