@@ -91,11 +91,9 @@ namespace MackMultiBot.Behaviors
 			{
 				OnMatchFinished(); // Ensures room config
 				Data.IsFreshInstance = false;
-				context.Lobby.TimerHandler?.FindOrCreateTimer("NoticeTimer").Start(TimeSpan.FromMinutes(7.5));
 				return;
 			}
 
-			context.Lobby.TimerHandler?.FindOrCreateTimer("NoticeTimer").Start(TimeSpan.FromMinutes(7.5));
 			context.SendMessage("!mp settings");
 		}
 
@@ -209,18 +207,6 @@ namespace MackMultiBot.Behaviors
 			context.SendMessage($"!mp name {context.Lobby.LobbyConfiguration.Name}");
 
 			OnMatchFinished();
-		}
-
-		[BotEvent(BotEventType.TimerFinished, "NoticeTimer")]
-		public void OnNoticeTimerElapsed()
-		{
-			Random rng = new();
-
-			int randomNoticeIndex = rng.Next(0, Data.NoticeStrings.Length);
-
-			context.SendMessage($"Notice: {Data.NoticeStrings[randomNoticeIndex]}");
-
-			context.Lobby.TimerHandler?.FindOrCreateTimer("NoticeTimer").Start(TimeSpan.FromMinutes(10));
 		}
 	}
 }
