@@ -107,8 +107,6 @@ namespace MackMultiBot.Behaviors
 			await Task.Delay(50);
 			EnsureRoomPassword(context.Lobby.LobbyConfiguration);
 			await Task.Delay(50);
-			EnsureMatchSettings(context.Lobby.LobbyConfiguration);
-			await Task.Delay(50);
 			EnsureMatchMods(context.Lobby.LobbyConfiguration);
 		}
 
@@ -136,15 +134,6 @@ namespace MackMultiBot.Behaviors
 				return;
 
 			context.SendMessage($"!mp password {configuration.Password}");
-		}
-
-		void EnsureMatchSettings(LobbyConfiguration configuration)
-		{
-			var teamMode = ((int)(configuration.TeamMode ?? LobbyFormat.HeadToHead)).ToString();
-			var scoreMode = ((int)(configuration.ScoreMode ?? WinCondition.Score)).ToString();
-			var size = configuration.Size.ToString() ?? "16";
-
-			context.SendMessage($"!mp set {teamMode} {scoreMode} {size}");
 		}
 
 		[BotEvent(BotEventType.Command, "enforcemods")]
