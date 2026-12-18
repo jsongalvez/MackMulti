@@ -70,10 +70,7 @@ namespace MackMultiBot
 
 			// Command exists?
 			if (command == null)
-			{
-				bot.BanchoConnection.MessageHandler.SendMessage(message.IsDirect ? message.Sender : message.Recipient, $"Could not identify command '{args[0][1..]}'");
 				return;
-			}
 
 			// Direct message?
 			if (message.IsDirect && !command.IsGlobal)
@@ -137,10 +134,7 @@ namespace MackMultiBot
 
 			// Command exists?
 			if (command == null)
-			{
-				bot.BanchoConnection.MessageHandler.SendMessage(message.Recipient, $"Could not identify command '{args[0][1..]}'");
 				return;
-			}
 
 			// Direct message?
 			if (message.IsDirect && !command.IsGlobal)
