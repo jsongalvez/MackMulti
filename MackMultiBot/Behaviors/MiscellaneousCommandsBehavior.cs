@@ -245,9 +245,9 @@ namespace MackMultiBot.Behaviors
 		[BotEvent(BotEventType.Command, "totalplaytime")]
 		public async void OnTotalPlaytimeCommand(CommandContext commandContext)
 		{
-			var userDb = new UserDb();
+			await using var userDb = new UserDb();
 
-			var totalPlayTime = await userDb.GetTotalPlayTime();
+			var totalPlayTime = await userDb.GetTotalPlayTime(context.Lobby.LobbyConfiguration.LobbyAdminIrcUser);
 
 			commandContext.Reply($"The total combined playtime of all players to join this lobby is {totalPlayTime.Humanize(4, maxUnit: TimeUnit.Hour, minUnit: TimeUnit.Second)}. " +
 								$"That's over {Math.Floor(totalPlayTime.TotalDays)} days!");
