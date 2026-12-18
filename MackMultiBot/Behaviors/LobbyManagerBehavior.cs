@@ -6,11 +6,15 @@ using MackMultiBot.Database.Databases;
 using MackMultiBot.Database.Entities;
 using MackMultiBot.Interfaces;
 using MackMultiBot.Logging;
+using System.Net.Http.Headers;
+using System.Text.Json;
 
 namespace MackMultiBot.Behaviors
 {
 	public class LobbyManagerBehavior(BehaviorEventContext context) : IBehavior, IBehaviorDataConsumer
 	{
+		static readonly HttpClient MatchNameHttpClient = new() { Timeout = TimeSpan.FromSeconds(5) };
+
 		readonly BehaviorDataProvider<LobbyManagerBehaviorData> _dataProvider = new(context.Lobby);
 		private LobbyManagerBehaviorData Data => _dataProvider.Data;
 
@@ -101,7 +105,7 @@ namespace MackMultiBot.Behaviors
 		public async void OnMatchFinished()
 		{
 			// Artificial delay, hoping this fixes the issue where settings are sometimes set to for example !mp password PRIVMSG!mp password e and so on
-			EnsureRoomName(context.Lobby.LobbyConfiguration);
+			await EnsureRoomNameAsync(context.Lobby.LobbyConfiguration);
 			await Task.Delay(50);
 			EnsureRoomPassword(context.Lobby.LobbyConfiguration);
 			await Task.Delay(50);
@@ -118,12 +122,40 @@ namespace MackMultiBot.Behaviors
 
 		#region Lobby Management
 
-		void EnsureRoomName(LobbyConfiguration configuration)
+		async Task EnsureRoomNameAsync(LobbyConfiguration configuration)
 		{
-			if (context.MultiplayerLobby.Name == configuration.Name)
+			string? liveName = await FetchLiveRoomNameAsync(context.MultiplayerLobby.Id);
+			string currentName = liveName ?? context.MultiplayerLobby.Name;
+
+			if (currentName == configuration.Name)
 				return;
 
 			context.SendMessage($"!mp name {configuration.Name}");
+		}
+
+		static async Task<string?> FetchLiveRoomNameAsync(long matchId)
+		{
+			try
+			{
+				using var request = new HttpRequestMessage(HttpMethod.Get, $"https://osu.ppy.sh/community/matches/{matchId}?limit=1");
+				request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+
+				using var response = await MatchNameHttpClient.SendAsync(request);
+				if (!response.IsSuccessStatusCode)
+					return null;
+
+				await using var stream = await response.Content.ReadAsStreamAsync();
+				using var doc = await JsonDocument.ParseAsync(stream);
+				if (doc.RootElement.TryGetProperty("match", out var match) &&
+					match.TryGetProperty("name", out var nameProp))
+					return nameProp.GetString();
+			}
+			catch (Exception e)
+			{
+				Logger.Log(LogLevel.Warn, $"LobbyManagerBehavior: Failed to fetch live room name for match {matchId}: {e.Message}");
+			}
+
+			return null;
 		}
 
 		void EnsureRoomPassword(LobbyConfiguration configuration)
@@ -202,9 +234,6 @@ namespace MackMultiBot.Behaviors
 
 			if (context.MultiplayerLobby.MatchInProgress || (DateTime.UtcNow - _dataProvider.Data.RecentEventTime).TotalMinutes < 2.5)
 				return;
-
-			// Temporary direct setting of name until I add functionality to await an !mp settings call.
-			context.SendMessage($"!mp name {context.Lobby.LobbyConfiguration.Name}");
 
 			OnMatchFinished();
 		}
