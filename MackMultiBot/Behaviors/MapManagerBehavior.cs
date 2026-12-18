@@ -19,6 +19,20 @@ namespace MackMultiBot.Behaviors
 		private MapManagerBehaviorData Data => _dataProvider.Data;
 		public async Task SaveData() => await _dataProvider.SaveData();
 
+		static readonly (string Name, string UrlTemplate)[] Mirrors =
+		[
+			("osu!", "https://osu.ppy.sh/beatmapsets/{0}/download"),
+			("BeatConnect", "https://beatconnect.io/b/{0}"),
+			("Sayobot", "https://dl.sayobot.cn/beatmaps/download/full/{0}"),
+			("osu.direct", "https://osu.direct/d/{0}"),
+			("Nekoha", "https://mirror.nekoha.moe/d/{0}"),
+		];
+
+		static string FormatMirrorLinks(int mapsetId, bool numbered) =>
+			string.Join(
+				numbered ? " " : " | ",
+				Mirrors.Select((m, i) => $"[{string.Format(m.UrlTemplate, mapsetId)} {(numbered ? (i + 1).ToString() : m.Name)}]"));
+
 		#region Command Events
 
 		[BotEvent(BotEventType.Command, "timeleft")]
@@ -67,7 +81,7 @@ namespace MackMultiBot.Behaviors
 		{
 			int mapsetId = Data.BeatmapInfo.SetId;
 
-			commandContext.Reply($"[https://osu.ppy.sh/beatmapsets/{mapsetId}/download osu!] | [https://beatconnect.io/b/{mapsetId} BeatConnect] | [https://dl.sayobot.cn/beatmaps/download/full/{mapsetId} Sayobot] | [https://osu.direct/d/{mapsetId} osu.direct] | [https://mirror.nekoha.moe/d/{mapsetId} Nekoha]");
+			commandContext.Reply(FormatMirrorLinks(mapsetId, numbered: false));
 		}
 
 		[BotEvent(BotEventType.Command, "maptags")]
@@ -295,7 +309,7 @@ namespace MackMultiBot.Behaviors
 			var beatmapSet = (beatmapInfo as Beatmap).Set;
 			var roundedSr = Math.Round(difficultyAttributes.DifficultyRating, 2);
 
-			context.SendMessage($"[https://osu.ppy.sh/b/{beatmapInfo.Id} {beatmapSet?.Artist} - {beatmapSet?.Title} [{beatmapInfo.Version}]] - [https://osu.direct/d/{beatmapInfo.SetId} Mirror]");
+			context.SendMessage($"[https://osu.ppy.sh/b/{beatmapInfo.Id} {beatmapSet?.Artist} - {beatmapSet?.Title} [{beatmapInfo.Version}]] - Mirrors: {FormatMirrorLinks(beatmapInfo.SetId, numbered: true)}");
 			context.SendMessage($"Star Rating: {roundedSr} | Length: {beatmapInfo.TotalLength:mm\\:ss} | BPM: {beatmapInfo.BPM} | {beatmapInfo.Status}");
 			context.SendMessage($"AR: {beatmapInfo.ApproachRate} | OD: {beatmapInfo.OverallDifficulty} | CS: {beatmapInfo.CircleSize} | HP: {beatmapInfo.HealthDrain}");
         }
