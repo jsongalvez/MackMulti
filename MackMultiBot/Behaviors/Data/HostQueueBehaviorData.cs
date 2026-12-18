@@ -10,5 +10,7 @@ namespace MackMultiBot.Behaviors.Data
 	public class HostQueueBehaviorData : IBehaviorData
 	{
 		public List<string> Queue { get; set; } = [];
+		public string? LastKnownHost { get; set; }
+		public string? BotAssignedHost { get; set; }
 	}
 }
