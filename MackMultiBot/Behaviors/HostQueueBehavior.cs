@@ -215,6 +215,18 @@ namespace MackMultiBot.Behaviors
 				&& Data.LastKnownHost.ToIrcNameFormat() != newHost.Name.ToIrcNameFormat()
 				&& context.MultiplayerLobby.Players.Any(p => p.Name.ToIrcNameFormat() == Data.LastKnownHost.ToIrcNameFormat()))
 			{
+				var donor = Data.Queue.FirstOrDefault(x => x.ToIrcNameFormat() == Data.LastKnownHost.ToIrcNameFormat());
+				if (donor != null)
+				{
+					Data.Queue.Remove(donor);
+					Data.Queue.Add(donor);
+				}
+
+				var recipient = Data.Queue.FirstOrDefault(x => x.ToIrcNameFormat() == newHost.Name.ToIrcNameFormat());
+				if (recipient != null)
+					Data.Queue.Remove(recipient);
+				Data.Queue.Insert(0, recipient ?? newHost.Name);
+
 				context.SendMessage($"{Data.LastKnownHost} donated host to {newHost.Name}");
 			}
 
