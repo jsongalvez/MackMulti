@@ -12,49 +12,65 @@ namespace MackMultiBot.Data
 
 		public List<string> Votes { get; set; } = [];
 
+		static readonly TimeSpan Cooldown = TimeSpan.FromSeconds(4);
+		readonly object _lock = new();
+		DateTime _cooldownUntil = DateTime.MinValue;
+
 		public bool AddPlayerVote(IMultiplayerPlayer player)
 		{
 			if (lobby == null) return false;
 
-			// Start new vote
-			if (!IsActive)
+			lock (_lock)
 			{
-				IsActive = true;
-				Votes.Clear();
+				if (DateTime.UtcNow < _cooldownUntil) return false;
+
+				if (!IsActive)
+				{
+					IsActive = true;
+					Votes.Clear();
+				}
+
+				RemoveIrrelevantVotes();
+
+				if (!Votes.Contains(player.Name))
+					Votes.Add(player.Name);
+
+				int playerCount = lobby.MultiplayerLobby!.Players.Count;
+				int requiredVotes = requiredRatio.HasValue
+					? Math.Max((int)Math.Ceiling(playerCount * requiredRatio.Value), 1)
+					: Math.Max(playerCount / 2 + 1, 1);
+
+				if (Votes.Count >= requiredVotes)
+				{
+					Logger.Log(LogLevel.Info, $"Vote: Passed vote {Name} successfully");
+
+					lobby.BanchoConnection.MessageHandler.SendMessage(lobby.MultiplayerLobby!.ChannelName, $"{detailedName} vote passed! ({Votes.Count}/{requiredVotes})");
+
+					Reset();
+
+					return true;
+				}
+
+				lobby.BanchoConnection.MessageHandler.SendMessage(lobby.MultiplayerLobby!.ChannelName, $"{detailedName} vote ({Votes.Count}/{requiredVotes})");
+
+				return false;
 			}
-
-			RemoveIrrelevantVotes();
-
-			if (!Votes.Contains(player.Name))
-				Votes.Add(player.Name);
-
-			int playerCount = lobby.MultiplayerLobby!.Players.Count;
-			int requiredVotes = requiredRatio.HasValue
-				? Math.Max((int)Math.Ceiling(playerCount * requiredRatio.Value), 1)
-				: Math.Max(playerCount / 2 + 1, 1);
-
-			if (Votes.Count >= requiredVotes)
-			{
-				Logger.Log(LogLevel.Info, $"Vote: Passed vote {Name} successfully");
-
-				lobby.BanchoConnection.MessageHandler.SendMessage(lobby.MultiplayerLobby!.ChannelName, $"{detailedName} vote passed! ({Votes.Count}/{requiredVotes})");
-
-				IsActive = false;
-				Votes.Clear();
-
-				return true;
-			}
-
-			lobby.BanchoConnection.MessageHandler.SendMessage(lobby.MultiplayerLobby!.ChannelName, $"{detailedName} vote ({Votes.Count}/{requiredVotes})");
-
-			return false;
 		}
 
 		public void Abort()
 		{
-			Logger.Log(LogLevel.Trace, $"Vote: Aborted vote {name} with {Votes.Count} vote(s)");
+			lock (_lock)
+			{
+				Logger.Log(LogLevel.Trace, $"Vote: Aborted vote {name} with {Votes.Count} vote(s)");
+				Reset();
+			}
+		}
+
+		void Reset()
+		{
 			IsActive = false;
 			Votes.Clear();
+			_cooldownUntil = DateTime.UtcNow + Cooldown;
 		}
 
 		void RemoveIrrelevantVotes()
