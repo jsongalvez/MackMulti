@@ -313,8 +313,9 @@ namespace MackMultiBot.Behaviors
 		{
 			var beatmapSet = (beatmapInfo as Beatmap).Set;
 			var roundedSr = Math.Round(difficultyAttributes.DifficultyRating, 2);
+			var mapper = string.IsNullOrWhiteSpace(beatmapSet?.CreatorName) ? string.Empty : $" by {beatmapSet.CreatorName}";
 
-			context.SendMessage($"[https://osu.ppy.sh/b/{beatmapInfo.Id} {beatmapSet?.Artist} - {beatmapSet?.Title} [{beatmapInfo.Version}]] | {FormatMirrorLinks(beatmapInfo.SetId, numbered: true)} | [{beatmapInfo.Status}] {roundedSr}* {beatmapInfo.TotalLength:mm\\:ss} {beatmapInfo.BPM}bpm | AR {beatmapInfo.ApproachRate}  OD {beatmapInfo.OverallDifficulty}  CS {beatmapInfo.CircleSize}  HP {beatmapInfo.HealthDrain}");
+			context.SendMessage($"[https://osu.ppy.sh/b/{beatmapInfo.Id} {beatmapSet?.Artist} - {beatmapSet?.Title} [{beatmapInfo.Version}]]{mapper} | {FormatMirrorLinks(beatmapInfo.SetId, numbered: true)} | [{beatmapInfo.Status}] {roundedSr}* {beatmapInfo.TotalLength:mm\\:ss} {beatmapInfo.BPM}bpm | AR {beatmapInfo.ApproachRate}  OD {beatmapInfo.OverallDifficulty}  CS {beatmapInfo.CircleSize}  HP {beatmapInfo.HealthDrain}");
         }
 
 		/// <summary>
