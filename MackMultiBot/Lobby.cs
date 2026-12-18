@@ -125,7 +125,6 @@ namespace MackMultiBot
 			Logger.Log(LogLevel.Trace, $"Lobby: Joined channel {channel.ChannelName} successfully, building lobby instance...");
 
 			MultiplayerLobby = new MultiplayerLobby(BanchoConnection.BanchoClient, long.Parse(channel.ChannelName[4..]), LobbyConfiguration.Name);
-			await MultiplayerLobby.RefreshSettingsAsync();
 
 			await ConstructInstance();
 		}
