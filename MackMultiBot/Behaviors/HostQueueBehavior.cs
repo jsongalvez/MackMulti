@@ -46,7 +46,8 @@ namespace MackMultiBot.Behaviors
 		{
 			if (commandContext.Player == null) return;
 
-			if (Data.Queue[0] == commandContext.Player.Name)
+			if (Data.Queue[0] == commandContext.Player.Name ||
+				context.MultiplayerLobby.Host?.Name.ToIrcNameFormat() == commandContext.Player.Name.ToIrcNameFormat())
 			{
 				await SkipHost();
 				return;
@@ -171,12 +172,16 @@ namespace MackMultiBot.Behaviors
 
 			Logger.Log(LogLevel.Info, $"HostQueueBehavior: Player disconnected {player.Name}");
 
+			bool wasHost = (Data.Queue.Count > 0 && Data.Queue[0].ToIrcNameFormat() == player.Name.ToIrcNameFormat())
+				|| context.MultiplayerLobby.Host == null
+				|| context.MultiplayerLobby.Host.Name.ToIrcNameFormat() == player.Name.ToIrcNameFormat();
+
 			Data.Queue.Remove(player.Name);
 
-			if (Data.Queue.Count > 0)
-				EnsureHost();
-			else // Clear host so the lobby doesn't believe the host is already set if a single player rejoins lobby.
+			if (Data.Queue.Count == 0)
 				context.SendMessage("!mp clearhost");
+			else if (wasHost)
+				EnsureHost();
 
 			return Task.CompletedTask;
 		}
@@ -194,7 +199,6 @@ namespace MackMultiBot.Behaviors
 		public Task OnHostChanged()
 		{
 			context.Lobby.VoteHandler?.FindOrCreateVote("skip", "Skip the host", 0.3).Abort();
-			EnsureHost();
 
 			return Task.CompletedTask;
 		}
