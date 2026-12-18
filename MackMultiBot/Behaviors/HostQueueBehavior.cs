@@ -186,7 +186,7 @@ namespace MackMultiBot.Behaviors
 		{
 			Logger.Log(LogLevel.Info, "HostQueueBehavior: Match Finished");
 
-			await SkipHost();
+			await SkipHost(ensureHost: false);
 			await EnsureQueueValidity();
 
 			context.SendMessage(await GetQueueMessage());
@@ -239,7 +239,7 @@ namespace MackMultiBot.Behaviors
 			Data.Queue.Add(currentHost);
 		}
 
-		async Task SkipHost()
+		async Task SkipHost(bool ensureHost = true)
 		{
 			if (Data.Queue.Count == 0)
 				return;
@@ -262,7 +262,8 @@ namespace MackMultiBot.Behaviors
 				break;
 			}
 
-			EnsureHost();
+			if (ensureHost)
+				EnsureHost();
 		}
 
 		async Task<string> GetQueueMessage()
