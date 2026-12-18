@@ -195,6 +195,7 @@ namespace MackMultiBot.Behaviors
 		[BotEvent(BotEventType.HostChanged)]
 		public Task OnHostChanged()
 		{
+			context.Lobby.VoteHandler?.FindOrCreateVote("skip", "Skip the host", 0.3).Abort();
 			EnsureHost();
 
 			return Task.CompletedTask;
