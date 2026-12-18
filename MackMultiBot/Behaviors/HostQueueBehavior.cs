@@ -188,8 +188,6 @@ namespace MackMultiBot.Behaviors
 
 			await SkipHost(ensureHost: false);
 			await EnsureQueueValidity();
-
-			context.SendMessage(await GetQueueMessage());
 		}
 
 		[BotEvent(BotEventType.HostChanged)]
