@@ -62,9 +62,17 @@ namespace MackMultiBot.Database.Databases
 			return (await _dbContext.Users.OrderByDescending(x => x.Playcount).ToListAsync()).FindIndex(x => x.Name.ToIrcNameFormat() == username.ToIrcNameFormat());
 		}
 
-		public async Task<TimeSpan> GetTotalPlayTime()
+		public async Task<TimeSpan> GetTotalPlayTime(string? excludeUsername = null)
 		{
-			return TimeSpan.FromSeconds(await _dbContext.Users.SumAsync(x => x.Playtime));
+			if (string.IsNullOrWhiteSpace(excludeUsername))
+				return TimeSpan.FromSeconds(await _dbContext.Users.SumAsync(x => (long)x.Playtime));
+
+			string excluded = excludeUsername.ToIrcNameFormat();
+			var users = await _dbContext.Users.Select(x => new { x.Name, x.Playtime }).ToListAsync();
+			long totalSeconds = users
+				.Where(x => !string.Equals(x.Name.ToIrcNameFormat(), excluded, StringComparison.OrdinalIgnoreCase))
+				.Sum(x => (long)x.Playtime);
+			return TimeSpan.FromSeconds(totalSeconds);
 		}
 
         #endregion
