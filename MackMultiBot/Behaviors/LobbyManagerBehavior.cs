@@ -64,7 +64,7 @@ namespace MackMultiBot.Behaviors
 		[BotEvent(BotEventType.Command, "help")]
 		public void OnHelpCommand(CommandContext commandContext)
 		{
-			commandContext.Reply($"All available commands can be found [https://github.com/Mack-osu/MackMulti/blob/main/COMMANDS.md here]");
+			commandContext.Reply($"All available commands can be found [https://github.com/jsongalvez/MackMulti/blob/main/COMMANDS.md here]");
 		}
 
 		[BotEvent(BotEventType.Command, "kick")]

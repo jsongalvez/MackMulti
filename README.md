@@ -1,4 +1,4 @@
-![image failed to load](https://github.com/Mack-osu/MackMulti/blob/main/MackMultiBot/MackMulti.ico?raw=true) 
+![image failed to load](https://github.com/jsongalvez/MackMulti/blob/main/MackMultiBot/MackMulti.ico?raw=true) 
 
 # MackMulti
 osu! Multiplayer bot written in C#, heavily inspired by matte-ek's [BanchoMultiplayerBot](https://github.com/matte-ek/BanchoMultiplayerBot)
@@ -15,7 +15,7 @@ No additional dependencies are required, the application is bundled with all nec
 
 ### Steps
 
-1. [Download the latest release ZIP](https://github.com/Mack-osu/MackMulti/releases)
+1. [Download the latest release ZIP](https://github.com/jsongalvez/MackMulti/releases)
 2. Extract the ZIP
 3. Fill out `config.txt`
 4. Run `Launch.bat`
