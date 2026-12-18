@@ -162,7 +162,6 @@ namespace MackMultiBot.Behaviors
 			try
 			{
 				var beatmapInfo = await context.UsingApiClient(async (apiClient) => await apiClient.GetBeatmapAsync(beatmapShell.Id));
-				var difficultyAttributes = await context.UsingApiClient(async (apiClient) => await apiClient.GetDifficultyAttributesAsync(beatmapShell.Id));
 
 				if (beatmapInfo == null)
 				{
@@ -171,6 +170,8 @@ namespace MackMultiBot.Behaviors
 					ApplyBeatmap(Data.LastValidBeatmapId);
 					return;
 				}
+
+				var difficultyAttributes = await context.UsingApiClient(async (apiClient) => await apiClient.GetDifficultyAttributesAsync(beatmapShell.Id, beatmapInfo.Ruleset));
 
 				if (difficultyAttributes == null)
 				{
@@ -189,7 +190,7 @@ namespace MackMultiBot.Behaviors
 				// DT?
 				if (validationResult == MapValidationResult.InvalidDifficulty && lobbyRuleConfig!.MinimumDifficulty > Math.Round(difficultyAttributes.DifficultyRating, 2))
 				{
-					var dtDifficultyAttributes = await context.UsingApiClient(async (apiClient) => await apiClient.GetDifficultyAttributesAsync(beatmapShell.Id, ["DT"])); 
+					var dtDifficultyAttributes = await context.UsingApiClient(async (apiClient) => await apiClient.GetDifficultyAttributesAsync(beatmapShell.Id, ["DT"], beatmapInfo.Ruleset));
 					
 					// Is map valid with DT?
 					if (dtDifficultyAttributes != null && await beatmapValidator.ValidateBeatmap(beatmapInfo, dtDifficultyAttributes, (context.MultiplayerLobby.Mods & Mods.Freemod) != 0) == MapValidationResult.Valid)
@@ -247,19 +248,16 @@ namespace MackMultiBot.Behaviors
 
 			// Map validation
 			var beatmapInfo = await context.UsingApiClient(async (apiClient) => await apiClient.GetBeatmapAsync(Data.LastValidBeatmapId));
-			var difficultyAttributes = await context.UsingApiClient(async (apiClient) => await apiClient.GetDifficultyAttributesAsync(Data.LastValidBeatmapId));
-
-			if ((context.MultiplayerLobby.Mods & Mods.DoubleTime) != 0)
-			{
-				Logger.Log(LogLevel.Trace, "MapManagerBehavior: DT ENABLED");
-				difficultyAttributes = await context.UsingApiClient(async (apiClient) => await apiClient.GetDifficultyAttributesAsync(Data.LastValidBeatmapId, ["DT"]));
-			}
 
 			if (beatmapInfo == null)
 			{
 				Logger.Log(LogLevel.Warn, "MapManagerBehavior: Could not fetch beatmap information during map validation.");
 				return;
 			}
+
+			var difficultyAttributes = (context.MultiplayerLobby.Mods & Mods.DoubleTime) != 0
+				? await context.UsingApiClient(async (apiClient) => await apiClient.GetDifficultyAttributesAsync(Data.LastValidBeatmapId, ["DT"], beatmapInfo.Ruleset))
+				: await context.UsingApiClient(async (apiClient) => await apiClient.GetDifficultyAttributesAsync(Data.LastValidBeatmapId, beatmapInfo.Ruleset));
 
 			if (difficultyAttributes == null)
 			{
