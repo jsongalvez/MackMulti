@@ -116,7 +116,6 @@ namespace MackMultiBot.Behaviors
 		public void OnAllPlayersReady()
 		{
 			_autoStartTimer?.Stop();
-			_context.SendMessage("All players ready, starting match");
 			_context.SendMessage("!mp start");
 		}
 
