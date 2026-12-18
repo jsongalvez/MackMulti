@@ -55,25 +55,28 @@ namespace MackMultiBot
 
 		async void OnMessageReceived(IPrivateIrcMessage message)
 		{
-			if (message.IsBanchoBotMessage || !message.Content.StartsWith("!") || message.Content.StartsWith("!mp") || message.Content.StartsWith("!roll"))
+			var content = message.Content.Trim();
+			if (content.Equals("!mp start", StringComparison.OrdinalIgnoreCase))
+				content = "!start";
+			else if (content.StartsWith("!mp start ", StringComparison.OrdinalIgnoreCase))
+				content = "!start" + content["!mp start".Length..];
+
+			if (message.IsBanchoBotMessage || !content.StartsWith("!") || content.StartsWith("!mp", StringComparison.OrdinalIgnoreCase) || content.StartsWith("!roll", StringComparison.OrdinalIgnoreCase))
 				return;
 
-			if (message.IsDirect && message.Content.Trim().Equals("!join", StringComparison.OrdinalIgnoreCase))
+			if (message.IsDirect && content.Equals("!join", StringComparison.OrdinalIgnoreCase))
 			{
 				var link = LobbyJoinLink.ForPublicLobby(bot.Lobby);
 				bot.BanchoConnection.MessageHandler.SendMessage(message.Sender, link ?? "No public lobby is available right now.");
 				return;
 			}
 
-			string[] args = message.Content.Split(' ');
+			string[] args = content.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 			var command = _commands.FirstOrDefault(x => x.Command.ToLower() == args[0][1..].ToLower() || x.Aliases?.Contains(args[0][1..].ToLower()) == true);
 
 			// Command exists?
 			if (command == null)
-			{
-				bot.BanchoConnection.MessageHandler.SendMessage(message.IsDirect ? message.Sender : message.Recipient, $"Could not identify command '{args[0][1..]}'");
 				return;
-			}
 
 			// Direct message?
 			if (message.IsDirect && !command.IsGlobal)
@@ -137,10 +140,7 @@ namespace MackMultiBot
 
 			// Command exists?
 			if (command == null)
-			{
-				bot.BanchoConnection.MessageHandler.SendMessage(message.Recipient, $"Could not identify command '{args[0][1..]}'");
 				return;
-			}
 
 			// Direct message?
 			if (message.IsDirect && !command.IsGlobal)
