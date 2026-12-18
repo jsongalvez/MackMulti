@@ -4,7 +4,7 @@ using MackMultiBot.Logging;
 
 namespace MackMultiBot.Data
 {
-	public class Vote(string name, string detailedName, ILobby lobby) : IVote
+	public class Vote(string name, string detailedName, ILobby lobby, double? requiredRatio = null) : IVote
 	{
 		public string Name => name;
 
@@ -28,7 +28,10 @@ namespace MackMultiBot.Data
 			if (!Votes.Contains(player.Name))
 				Votes.Add(player.Name);
 
-			int requiredVotes = Math.Max(lobby.MultiplayerLobby!.Players.Count / 2 + 1, 1);
+			int playerCount = lobby.MultiplayerLobby!.Players.Count;
+			int requiredVotes = requiredRatio.HasValue
+				? Math.Max((int)Math.Ceiling(playerCount * requiredRatio.Value), 1)
+				: Math.Max(playerCount / 2 + 1, 1);
 
 			if (Votes.Count >= requiredVotes)
 			{

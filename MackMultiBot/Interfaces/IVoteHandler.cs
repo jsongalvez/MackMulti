@@ -2,6 +2,6 @@
 {
 	public interface IVoteHandler
 	{
-		public IVote FindOrCreateVote(string name, string detailedName);
+		public IVote FindOrCreateVote(string name, string detailedName, double? requiredRatio = null);
 	}
 }

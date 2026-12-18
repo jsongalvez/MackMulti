@@ -58,7 +58,7 @@ namespace MackMultiBot.Behaviors
 				return;
 			}
 
-			if (context.Lobby.VoteHandler.FindOrCreateVote("skip", "Skip the host").AddPlayerVote(commandContext.Player))
+			if (context.Lobby.VoteHandler.FindOrCreateVote("skip", "Skip the host", 0.3).AddPlayerVote(commandContext.Player))
 				await SkipHost();
 		}
 
@@ -245,7 +245,7 @@ namespace MackMultiBot.Behaviors
 
 			Logger.Log(LogLevel.Trace, "HostQueueBehavior: Skipping to Next Host");
 
-			context.Lobby.VoteHandler?.FindOrCreateVote("skip", "Skip the host").Abort();
+			context.Lobby.VoteHandler?.FindOrCreateVote("skip", "Skip the host", 0.3).Abort();
 
 			await using var userDb = new UserDb();
 
