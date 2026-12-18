@@ -395,7 +395,6 @@ namespace MackMultiBot.Behaviors
 		[BotEvent(BotEventType.MatchFinished)]
 		public async Task OnMatchFinished()
 		{
-			await context.MultiplayerLobby.RefreshSettingsAsync();
 			await Task.Delay(5000);
 
 			await Task.Run(async () =>
@@ -448,33 +447,54 @@ namespace MackMultiBot.Behaviors
 
 		async Task<List<ScoreResult>> GetRecentScores()
 		{
-			var players = context.MultiplayerLobby.Players.Where(x => x.Id != null).ToList();
-			var getScoreTasks = new List<Task<OsuSharp.Models.Scores.Score[]?>>();
-			
-			Logger.Log(LogLevel.Trace, $"Getting recent scores of players: {string.Join(", ", players.Select(x => x.Name))}");
-
 			await context.Lobby.Bot.OsuApiClient.EnsureAccessTokenAsync();
 
 			await using var userDb = new UserDb();
+			var resolvedPlayers = new List<(BanchoSharp.Interfaces.IMultiplayerPlayer Player, int UserId)>();
 
-			for (int i = 0; i < players.Count; i++)
+			foreach (var player in context.MultiplayerLobby.Players.ToList())
 			{
-				// We are sure the player has an Id at this point, update database entries
-				await userDb.AssignUserId(players[i].Name, (int)players[i].Id!);
+				int userId = player.Id ?? 0;
 
-                int index = i;
+				if (userId <= 0)
+				{
+					var dbUser = await userDb.FindOrCreateUser(player.Name);
+					userId = dbUser.UserId;
+				}
+
+				if (userId <= 0)
+				{
+					var apiUser = await context.UsingApiClient(async apiClient => await apiClient.GetUserAsync(player.Name));
+					if (apiUser != null)
+						userId = apiUser.Id;
+				}
+
+				if (userId <= 0)
+					continue;
+
+				await userDb.AssignUserId(player.Name, userId);
+				resolvedPlayers.Add((player, userId));
+			}
+
+			var getScoreTasks = new List<Task<OsuSharp.Models.Scores.Score[]?>>();
+
+			Logger.Log(LogLevel.Trace, $"Getting recent scores of players: {string.Join(", ", resolvedPlayers.Select(x => x.Player.Name))}");
+
+			for (int i = 0; i < resolvedPlayers.Count; i++)
+			{
+				int index = i;
 
 				getScoreTasks.Add(Task.Run(async () =>
 				{
 					await Task.Delay(index * 250);
 
-					return await context.UsingApiClient(async (apiClient) => await apiClient.GetUserScoresAsync(players[index].Id!.Value, UserScoreType.Recent, 1, 1, "osu", 1));
+					return await context.UsingApiClient(async (apiClient) => await apiClient.GetUserScoresAsync(resolvedPlayers[index].UserId, UserScoreType.Recent, 1, 1, "osu", 1));
 				}));
 			}
 
 			await Task.WhenAll(getScoreTasks);
 
-			return players.Select(player => new ScoreResult((MultiplayerPlayer)player, getScoreTasks.Select(x => x.Result?.FirstOrDefault()).ToList().FirstOrDefault(x => x?.UserId == player.Id!))).ToList();
+			return resolvedPlayers.Select(entry => new ScoreResult((MultiplayerPlayer)entry.Player, getScoreTasks.Select(x => x.Result?.FirstOrDefault()).ToList().FirstOrDefault(x => x?.UserId == entry.UserId))).ToList();
 		}
 
 		async Task StoreMapData(IReadOnlyList<ScoreResult> recentScores)
