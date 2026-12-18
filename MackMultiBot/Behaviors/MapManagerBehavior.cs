@@ -233,6 +233,10 @@ namespace MackMultiBot.Behaviors
 				return;
 			}
 
+			var lobbyRuleConfig = context.Lobby.LobbyConfiguration.RuleConfig;
+			if (lobbyRuleConfig == null || !lobbyRuleConfig.LimitDifficulty || !Data.RequiresDoubleTime)
+				return;
+
 			context.SendMessage("!mp settings");
 
 			await Task.Delay(5000);
@@ -260,8 +264,7 @@ namespace MackMultiBot.Behaviors
 			}
 
 			using var dbContext = new BotDatabaseContext();
-			var lobbyRuleConfig = context.Lobby.LobbyConfiguration.RuleConfig;
-			var beatmapValidator = new BeatmapValidator(context.Lobby, lobbyRuleConfig!);
+			var beatmapValidator = new BeatmapValidator(context.Lobby, lobbyRuleConfig);
 			var validationResult = await beatmapValidator.ValidateBeatmap(beatmapInfo, difficultyAttributes, (context.MultiplayerLobby.Mods & Mods.Freemod) != 0);
 
 			if (validationResult == MapValidationResult.Valid)
@@ -345,6 +348,7 @@ namespace MackMultiBot.Behaviors
 				};
 
 				Data.LastValidBeatmapId = Data.BeatmapInfo.Id;
+				Data.RequiresDoubleTime = false;
 
 				await context.Lobby.BehaviorEventProcessor!.OnBehaviorEvent("NewMap");
 
@@ -375,6 +379,7 @@ namespace MackMultiBot.Behaviors
 				};
 
 				Data.LastValidBeatmapId = Data.BeatmapInfo.Id;
+				Data.RequiresDoubleTime = (mods & (int)Mods.DoubleTime) != 0;
 
 				await context.Lobby.BehaviorEventProcessor!.OnBehaviorEvent("NewMap");
 

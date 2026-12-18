@@ -20,5 +20,7 @@ namespace MackMultiBot.Behaviors.Data
 		public List<string> PlayersToPing { get; set; } = [];
 
 		public bool RuleOverrideActive { get; set; }
+
+		public bool RequiresDoubleTime { get; set; }
 	}
 }
