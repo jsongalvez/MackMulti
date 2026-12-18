@@ -153,7 +153,10 @@ namespace MackMultiBot.Behaviors
 		{
 			// Prevents the bot from applying the same map repeatedly
 			if (beatmapShell.Id == Data.LastBotAppliedBeatmapId)
+			{
+				Data.LastBotAppliedBeatmapId = 0;
 				return;
+			}
 
 			try
 			{
@@ -225,7 +228,7 @@ namespace MackMultiBot.Behaviors
 		{
 			Data.LastMatchStartTime = DateTime.UtcNow;
             // Some guy gave me money for this okay. https://osu.ppy.sh/b/4009988
-            bool isTheMagician = Data.LastBotAppliedBeatmapId == 4009988;
+            bool isTheMagician = Data.LastValidBeatmapId == 4009988;
 
             if (Data.RuleOverrideActive || isTheMagician)
 			{
@@ -242,13 +245,13 @@ namespace MackMultiBot.Behaviors
 			await Task.Delay(5000);
 
 			// Map validation
-			var beatmapInfo = await context.UsingApiClient(async (apiClient) => await apiClient.GetBeatmapAsync(Data.LastBotAppliedBeatmapId));
-			var difficultyAttributes = await context.UsingApiClient(async (apiClient) => await apiClient.GetDifficultyAttributesAsync(Data.LastBotAppliedBeatmapId));
+			var beatmapInfo = await context.UsingApiClient(async (apiClient) => await apiClient.GetBeatmapAsync(Data.LastValidBeatmapId));
+			var difficultyAttributes = await context.UsingApiClient(async (apiClient) => await apiClient.GetDifficultyAttributesAsync(Data.LastValidBeatmapId));
 
 			if ((context.MultiplayerLobby.Mods & Mods.DoubleTime) != 0)
 			{
 				Logger.Log(LogLevel.Trace, "MapManagerBehavior: DT ENABLED");
-				difficultyAttributes = await context.UsingApiClient(async (apiClient) => await apiClient.GetDifficultyAttributesAsync(Data.LastBotAppliedBeatmapId, ["DT"]));
+				difficultyAttributes = await context.UsingApiClient(async (apiClient) => await apiClient.GetDifficultyAttributesAsync(Data.LastValidBeatmapId, ["DT"]));
 			}
 
 			if (beatmapInfo == null)
@@ -348,11 +351,10 @@ namespace MackMultiBot.Behaviors
 				};
 
 				Data.LastValidBeatmapId = Data.BeatmapInfo.Id;
+				Data.LastBotAppliedBeatmapId = 0;
 				Data.RequiresDoubleTime = false;
 
 				await context.Lobby.BehaviorEventProcessor!.OnBehaviorEvent("NewMap");
-
-				ApplyBeatmap(beatmapInfo.Id); // have the bot set the map so that it is always on the latest version.
 
 				SendBeatmapInfo(beatmapInfo, difficultyAttributes);
 
@@ -379,11 +381,10 @@ namespace MackMultiBot.Behaviors
 				};
 
 				Data.LastValidBeatmapId = Data.BeatmapInfo.Id;
+				Data.LastBotAppliedBeatmapId = 0;
 				Data.RequiresDoubleTime = (mods & (int)Mods.DoubleTime) != 0;
 
 				await context.Lobby.BehaviorEventProcessor!.OnBehaviorEvent("NewMap");
-
-				ApplyBeatmap(beatmapInfo.Id); // have the bot set the map so that it is always on the latest version.
 
 				SendBeatmapInfo(beatmapInfo, difficultyAttributes);
 				return;
