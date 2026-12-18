@@ -132,7 +132,10 @@ namespace MackMultiBot.Behaviors
 
 		void EnsureRoomPassword(LobbyConfiguration configuration)
 		{
-			context.SendMessage($"!mp password {configuration.Password ?? ""}");
+			if (string.IsNullOrEmpty(configuration.Password))
+				return;
+
+			context.SendMessage($"!mp password {configuration.Password}");
 		}
 
 		void EnsureMatchSettings(LobbyConfiguration configuration)
