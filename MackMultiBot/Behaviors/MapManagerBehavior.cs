@@ -21,7 +21,7 @@ namespace MackMultiBot.Behaviors
 
 		static readonly (string Name, string UrlTemplate)[] Mirrors =
 		[
-			("Gatari", "https://osu.gatari.pw/d/{0}"),
+			("Hinai", "https://mirror.hinamizawa.ai/api/v1/hinai/d/{0}"),
 			("BeatConnect", "https://beatconnect.io/b/{0}"),
 			("Sayobot", "https://dl.sayobot.cn/beatmaps/download/full/{0}"),
 			("Akatsuki", "https://beatmaps.akatsuki.gg/api/d/{0}"),
