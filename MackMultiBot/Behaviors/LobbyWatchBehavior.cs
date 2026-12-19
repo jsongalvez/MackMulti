@@ -52,8 +52,8 @@ namespace MackMultiBot.Behaviors
 						!connection.IsConnected || connection.BanchoClient != client || connection.MessageHandler.ChannelId != room.ChannelName)
 						return;
 
-					// Rejoin the saved ID first. Only the normal missing-channel path should create a replacement.
-					await lobby.ConnectOrCreateAsync();
+					// Match is confirmed ended on osu!; recreate directly rather than rejoining a closed channel cached by BanchoSharp.
+					await lobby.ConnectOrCreateAsync(true);
 				}
 				catch (Exception e)
 				{

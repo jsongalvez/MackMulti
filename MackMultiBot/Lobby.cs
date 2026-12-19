@@ -60,9 +60,20 @@ namespace MackMultiBot
 			var previousInstance = await GetRecentRoomInstance();
 			var existingChannel = string.Empty;
 
-			// If we have a previous instance, attempt to join via that channel instead.
-			if (previousInstance != null && !IsRecreation)
+			if (IsRecreation && previousInstance != null)
+			{
+				await using var context = new BotDatabaseContext();
+
+				context.LobbyBehaviorData.RemoveRange(context.LobbyBehaviorData);
+				context.LobbyInstances.Remove(previousInstance);
+
+				await context.SaveChangesAsync();
+			}
+			else if (previousInstance != null)
+			{
+				// If we have a previous instance, attempt to join via that channel instead.
 				existingChannel = previousInstance.Channel;
+			}
 
 			ChannelId = existingChannel;
 			_shouldCreateNewInstance = existingChannel.Length == 0;
