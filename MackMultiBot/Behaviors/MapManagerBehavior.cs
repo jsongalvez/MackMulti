@@ -339,8 +339,8 @@ namespace MackMultiBot.Behaviors
 			{
 				if (skipVote != null)
 					skipVote.RequiredVotesOverride = 1;
-				context.SendMessage("Are you sure that whatever it is you are doing is worth it?");
-				await Task.Delay(1500);
+				context.SendMessage("Are you sure this is worth it?");
+				await Task.Delay(10000);
 				if (Data.LastValidBeatmapId == beatmapInfo.Id)
 					context.SendMessage("Skip the host vote (0/1)");
 			}
