@@ -93,6 +93,9 @@ namespace MackMultiBot.Behaviors
 		{
 			if (Data.IsFreshInstance)
 			{
+				if (string.IsNullOrEmpty(context.Lobby.LobbyConfiguration.Password))
+					context.SendMessage("!mp password ");
+
 				OnMatchFinished(); // Ensures room config
 				Data.IsFreshInstance = false;
 				return;
