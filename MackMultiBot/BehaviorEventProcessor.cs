@@ -64,6 +64,10 @@ namespace MackMultiBot
 			lobby.MultiplayerLobby.OnHostChangingMap += OnHostChangingMap;
 			lobby.MultiplayerLobby.OnAllPlayersReady += OnAllPlayersReady;
 			lobby.MultiplayerLobby.OnBeatmapChanged += OnBeatmapChanged;
+			lobby.MultiplayerLobby.OnClosed += OnLobbyClosed;
+
+			if (lobby.BanchoConnection.BanchoClient != null)
+				lobby.BanchoConnection.BanchoClient.OnChannelParted += OnChannelParted;
 
 			lobby.BanchoConnection.MessageHandler.OnMessageReceived += OnMessageReceived;
 
@@ -90,6 +94,10 @@ namespace MackMultiBot
 			lobby.MultiplayerLobby.OnHostChangingMap -= OnHostChangingMap;
 			lobby.MultiplayerLobby.OnAllPlayersReady -= OnAllPlayersReady;
 			lobby.MultiplayerLobby.OnBeatmapChanged -= OnBeatmapChanged;
+			lobby.MultiplayerLobby.OnClosed -= OnLobbyClosed;
+
+			if (lobby.BanchoConnection.BanchoClient != null)
+				lobby.BanchoConnection.BanchoClient.OnChannelParted -= OnChannelParted;
 
 			lobby.BanchoConnection.MessageHandler.OnMessageReceived -= OnMessageReceived;
 
@@ -146,6 +154,19 @@ namespace MackMultiBot
 		private async void OnBeatmapChanged(BeatmapShell beatmapshell)
 		{
 			await ExecuteBotCallback(BotEventType.MapChanged, beatmapshell);
+		}
+
+		private async void OnLobbyClosed()
+		{
+			await ExecuteBotCallback(BotEventType.LobbyClosed);
+		}
+
+		private async void OnChannelParted(IChatChannel channel)
+		{
+			if (channel.ChannelName != lobby.ChannelId)
+				return;
+
+			await ExecuteBotCallback(BotEventType.LobbyClosed);
 		}
 
 		private async void OnMessageReceived(IPrivateIrcMessage msg)

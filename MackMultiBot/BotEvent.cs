@@ -34,6 +34,7 @@ namespace MackMultiBot
 		HostChangingMap,
 		MapChanged,
 		SettingsUpdated,
-		AllPlayersReady
+		AllPlayersReady,
+		LobbyClosed
 	}
 }
