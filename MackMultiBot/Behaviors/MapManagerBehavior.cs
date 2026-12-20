@@ -34,6 +34,14 @@ namespace MackMultiBot.Behaviors
 				numbered ? " " : " | ",
 				Mirrors.Select((m, i) => $"[{string.Format(m.UrlTemplate, mapsetId)} {(numbered ? (i + 1).ToString() : m.Name)}]"));
 
+		static string FormatLength(TimeSpan length, bool padMinutes = false)
+		{
+			if (length < TimeSpan.Zero)
+				length = TimeSpan.Zero;
+			int totalMinutes = (int)Math.Floor(length.TotalMinutes);
+			return padMinutes ? $"{totalMinutes:00}:{length.Seconds:00}" : $"{totalMinutes}:{length.Seconds:00}";
+		}
+
 		#region Command Events
 
 		[BotEvent(BotEventType.Command, "timeleft")]
@@ -45,7 +53,7 @@ namespace MackMultiBot.Behaviors
 
             TimeSpan timePassed = DateTime.UtcNow - Data.LastMatchStartTime;
 
-			string message = $"Estimated time left of current map: {(Data.BeatmapInfo.Length - timePassed):m\\:ss}";
+			string message = $"Estimated time left of current map: {FormatLength(Data.BeatmapInfo.Length - timePassed)}";
 
             if (commandContext.Args.Length >= 1 && commandContext.Args[0].ToLower() == "ping")
 			{
@@ -73,8 +81,8 @@ namespace MackMultiBot.Behaviors
 				commandContext.Reply($"Difficulty: {ruleConfig.MinimumDifficulty:0.00}* - {ruleConfig.MaximumDifficulty + ruleConfig.DifficultyMargin:0.00}*");
 
 			if (ruleConfig.LimitMapLength)
-				commandContext.Reply($"Map Length: {TimeSpan.FromSeconds(ruleConfig.MinimumMapLength):m\\:ss}" +
-									$" - {TimeSpan.FromSeconds(ruleConfig.MaximumMapLength):m\\:ss}");
+				commandContext.Reply($"Map Length: {FormatLength(TimeSpan.FromSeconds(ruleConfig.MinimumMapLength))}" +
+									$" - {FormatLength(TimeSpan.FromSeconds(ruleConfig.MaximumMapLength))}");
 		}
 
 		[BotEvent(BotEventType.Command, "mirror")]
@@ -319,7 +327,7 @@ namespace MackMultiBot.Behaviors
 					? $" by [https://osu.ppy.sh/u/{beatmapSet.UserId} {beatmapSet.CreatorName}]"
 					: $" by {beatmapSet.CreatorName}";
 
-			context.SendMessage($"[https://osu.ppy.sh/b/{beatmapInfo.Id} {beatmapSet?.Artist} - {beatmapSet?.Title} [{beatmapInfo.Version}]]{mapper} | {FormatMirrorLinks(beatmapInfo.SetId, numbered: true)} | [{beatmapInfo.Status}] {roundedSr}* {beatmapInfo.TotalLength:mm\\:ss} {beatmapInfo.BPM}bpm | AR {beatmapInfo.ApproachRate}  OD {beatmapInfo.OverallDifficulty}  CS {beatmapInfo.CircleSize}  HP {beatmapInfo.HealthDrain}");
+			context.SendMessage($"[https://osu.ppy.sh/b/{beatmapInfo.Id} {beatmapSet?.Artist} - {beatmapSet?.Title} [{beatmapInfo.Version}]]{mapper} | {FormatMirrorLinks(beatmapInfo.SetId, numbered: true)} | [{beatmapInfo.Status}] {roundedSr}* {FormatLength(beatmapInfo.TotalLength, padMinutes: true)} {beatmapInfo.BPM}bpm | AR {beatmapInfo.ApproachRate}  OD {beatmapInfo.OverallDifficulty}  CS {beatmapInfo.CircleSize}  HP {beatmapInfo.HealthDrain}");
         }
 
 		/// <summary>
@@ -423,9 +431,9 @@ namespace MackMultiBot.Behaviors
 					return;
 
 				case MapValidationResult.InvalidMapLength:
-					context.SendMessage($"Selected beatmap ({beatmapInfo.TotalLength:m\\:ss}) is outside length range of the lobby: " +
-						$"{TimeSpan.FromSeconds(lobbyRuleConfig!.MinimumMapLength):m\\:ss}" +
-						$" - {TimeSpan.FromSeconds(lobbyRuleConfig.MaximumMapLength):m\\:ss}");
+					context.SendMessage($"Selected beatmap ({FormatLength(beatmapInfo.TotalLength)}) is outside length range of the lobby: " +
+						$"{FormatLength(TimeSpan.FromSeconds(lobbyRuleConfig!.MinimumMapLength))}" +
+						$" - {FormatLength(TimeSpan.FromSeconds(lobbyRuleConfig.MaximumMapLength))}");
 					return;
 			}
 		}
