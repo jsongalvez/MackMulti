@@ -19,6 +19,7 @@ namespace MackMultiBot.Behaviors.Data
 		public int LastOsuBeatmapId { get; set; } = DefaultOsuBeatmapId;
 		public BeatmapInformation? LastOsuBeatmapInfo { get; set; }
 		public int PendingResetBeatmapId { get; set; }
+		public bool PendingModeResetAfterMatch { get; set; }
 		public Ruleset CurrentRuleset { get; set; } = Ruleset.Osu;
 		public int LastBotAppliedBeatmapId { get; set; }
 
