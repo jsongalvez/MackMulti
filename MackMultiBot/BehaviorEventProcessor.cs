@@ -9,6 +9,8 @@ using ITimer = MackMultiBot.Interfaces.ITimer;
 
 namespace MackMultiBot
 {
+	public record PlayerDisconnectedSnapshot(IMultiplayerPlayer Player, bool WasHost, bool LobbyEmpty);
+
 	public class BehaviorEventProcessor(ILobby lobby)
 	{
 		List<BotBehaviorEvent> _events = [];
@@ -34,12 +36,14 @@ namespace MackMultiBot
 
 			foreach (var method in methods)
 			{
-				var ignoreArgs = method.GetParameters().Length == 0;
+				var parameters = method.GetParameters();
+				var ignoreArgs = parameters.Length == 0;
+				var firstParamType = parameters.Length > 0 ? parameters[0].ParameterType : null;
 
 				var botEventAttribute = method.GetCustomAttribute<BotEvent>();
 				if (botEventAttribute != null)
 				{
-					_events.Add(new BotBehaviorEvent(behavior, method, behaviorType, ignoreArgs, botEventAttribute.Type, botEventAttribute.OptionalArgument));
+					_events.Add(new BotBehaviorEvent(behavior, method, behaviorType, ignoreArgs, firstParamType, botEventAttribute.Type, botEventAttribute.OptionalArgument));
 				}
 			}
 
@@ -133,7 +137,13 @@ namespace MackMultiBot
 
 		private async void OnPlayerDisconnected(PlayerDisconnectedEventArgs eventArgs)
 		{
-			await ExecuteBotCallback(BotEventType.PlayerDisconnected, eventArgs.Player);
+			var multiplayerLobby = lobby.MultiplayerLobby;
+			var host = multiplayerLobby?.Host;
+			bool wasHost = host != null && host.Name.ToIrcNameFormat() == eventArgs.Player.Name.ToIrcNameFormat();
+			bool lobbyEmpty = multiplayerLobby == null || multiplayerLobby.Players.Count == 0;
+			var snapshot = new PlayerDisconnectedSnapshot(eventArgs.Player, wasHost, lobbyEmpty);
+
+			await ExecuteBotCallback(BotEventType.PlayerDisconnected, snapshot);
 		}
 
 		private async void OnHostChanged(IMultiplayerPlayer player)
@@ -253,11 +263,16 @@ namespace MackMultiBot
 					try
 					{
 						var eventExecuteItem = eventExecution;
+						object?[] args = behaviorEvent.IgnoreArguments
+							? []
+							: eventExecuteItem.Param is PlayerDisconnectedSnapshot disconnectSnapshot && (behaviorEvent.FirstParameterType == typeof(MultiplayerPlayer) || behaviorEvent.FirstParameterType == typeof(IMultiplayerPlayer))
+								? [disconnectSnapshot.Player]
+								: [eventExecuteItem.Param];
 
 						var executeEventTask = Task.Run(async () =>
 						{
 							// Invoke the method on the behavior class instance
-							var methodTask = behaviorEvent.Method.Invoke(instance, behaviorEvent.IgnoreArguments ? [] : [eventExecuteItem.Param]);
+							var methodTask = behaviorEvent.Method.Invoke(instance, args);
 
 							// If we have a return value, it's a task, so await it
 							if (methodTask != null)
@@ -285,13 +300,15 @@ namespace MackMultiBot
 
 		record EventExecution(BotBehaviorEvent BehaviorEvent, object? Param);
 
-		class BotBehaviorEvent(string name, MethodInfo method, Type behaviorType, bool ignoreArgs, BotEventType botEventType, string? optionalArgument)
+		class BotBehaviorEvent(string name, MethodInfo method, Type behaviorType, bool ignoreArgs, Type? firstParameterType, BotEventType botEventType, string? optionalArgument)
 		{
 			public string Name { get; } = name;
 
 			public MethodInfo Method { get; } = method;
 
 			public bool IgnoreArguments { get; } = ignoreArgs;
+
+			public Type? FirstParameterType { get; } = firstParameterType;
 
 			public Type BehaviorType { get; } = behaviorType;
 
