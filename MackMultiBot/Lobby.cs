@@ -185,7 +185,6 @@ namespace MackMultiBot
 			TimerHandler = new TimerHandler(this);
 			VoteHandler = new VoteHandler(this);
 
-			BehaviorEventProcessor.RegisterBehavior("TestBehavior");
 			BehaviorEventProcessor.RegisterBehavior("HostQueueBehavior");
 			BehaviorEventProcessor.RegisterBehavior("LobbyManagerBehavior");
 			BehaviorEventProcessor.RegisterBehavior("StartBehavior");
