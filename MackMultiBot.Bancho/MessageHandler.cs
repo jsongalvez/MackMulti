@@ -107,6 +107,8 @@ namespace MackMultiBot.Bancho
 
             if (e.IsBanchoBotMessage)
 				Logger.Log(LogLevel.Bancho, $"{e.Sender}: {e.Content}");
+			else if (e.IsDirect)
+				Logger.Log(LogLevel.Chat, $"[DM <- {e.Sender}] {e.Content}");
 			else
 				Logger.Log(LogLevel.Chat, $"{e.Sender}: {e.Content}");
 
@@ -118,7 +120,10 @@ namespace MackMultiBot.Bancho
 			if (!e.IsDirect && e.Recipient != ChannelId)
 				return;
 
-			Logger.Log(LogLevel.Chat, $"{e.Sender}: {e.Content}");
+			if (e.IsDirect)
+				Logger.Log(LogLevel.Chat, $"[DM -> {e.Recipient}] {e.Content}");
+			else
+				Logger.Log(LogLevel.Chat, $"{e.Sender}: {e.Content}");
 
 			OnMessageSent?.Invoke(e);
         }
