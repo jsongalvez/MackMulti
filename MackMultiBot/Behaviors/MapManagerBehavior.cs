@@ -160,6 +160,12 @@ namespace MackMultiBot.Behaviors
 		[BotEvent(BotEventType.MapChanged)]
 		public async Task OnMapChanged(BeatmapShell beatmapShell)
 		{
+			var initialRoom = context.Lobby.MultiplayerLobby;
+			bool IsCurrentMapCallback() =>
+				!context.IsExecutionCancelled
+				&& initialRoom == context.Lobby.MultiplayerLobby
+				&& context.MultiplayerLobby.CurrentBeatmap?.Id == beatmapShell.Id;
+
 			// Prevents the bot from applying the same map repeatedly
 			if (beatmapShell.Id == Data.LastBotAppliedBeatmapId)
 			{
@@ -170,6 +176,8 @@ namespace MackMultiBot.Behaviors
 			try
 			{
 				var beatmapInfo = await context.UsingApiClient(async (apiClient) => await apiClient.GetBeatmapAsync(beatmapShell.Id));
+				if (!IsCurrentMapCallback())
+					return;
 
 				if (beatmapInfo == null)
 				{
@@ -180,6 +188,8 @@ namespace MackMultiBot.Behaviors
 				}
 
 				var difficultyAttributes = await context.UsingApiClient(async (apiClient) => await apiClient.GetDifficultyAttributesAsync(beatmapShell.Id, beatmapInfo.Ruleset));
+				if (!IsCurrentMapCallback())
+					return;
 
 				if (difficultyAttributes == null)
 				{
@@ -194,24 +204,37 @@ namespace MackMultiBot.Behaviors
 				var lobbyRuleConfig = context.Lobby.LobbyConfiguration.RuleConfig;
 				var beatmapValidator = new BeatmapValidator(context.Lobby, lobbyRuleConfig!);
 				var validationResult = await beatmapValidator.ValidateBeatmap(beatmapInfo, difficultyAttributes, (context.MultiplayerLobby.Mods & Mods.Freemod) != 0);
+				if (!IsCurrentMapCallback())
+					return;
 
 				// DT?
 				if (validationResult == MapValidationResult.InvalidDifficulty && lobbyRuleConfig!.MinimumDifficulty > Math.Round(difficultyAttributes.DifficultyRating, 2))
 				{
 					var dtDifficultyAttributes = await context.UsingApiClient(async (apiClient) => await apiClient.GetDifficultyAttributesAsync(beatmapShell.Id, ["DT"], beatmapInfo.Ruleset));
-					
+					if (!IsCurrentMapCallback())
+						return;
+
 					// Is map valid with DT?
 					if (dtDifficultyAttributes != null && await beatmapValidator.ValidateBeatmap(beatmapInfo, dtDifficultyAttributes, (context.MultiplayerLobby.Mods & Mods.Freemod) != 0) == MapValidationResult.Valid)
 					{
+						if (!IsCurrentMapCallback())
+							return;
+
 						// Does room have DT selected?
 						context.SendMessage("!mp settings"); // Find a way to await execution of this
 						await Task.Delay(2500);
+						if (!IsCurrentMapCallback())
+							return;
 
 						if ((context.MultiplayerLobby.Mods & Mods.DoubleTime) != 0)
 						{
 							await EnforceLobbyRules(beatmapInfo, dtDifficultyAttributes, MapValidationResult.Valid, lobbyRuleConfig, (int)Mods.DoubleTime);
 							return;
 						}
+					}
+					else if (!IsCurrentMapCallback())
+					{
+						return;
 					}
 				}
 
@@ -221,12 +244,14 @@ namespace MackMultiBot.Behaviors
 			{
 				Logger.Log(LogLevel.Error, $"MapManagerBehavior: Timed out getting beatmap information for map {beatmapShell.Id}, {e}");
 
-				context.SendMessage("osu!api timed out while trying to get beatmap information");
+				if (IsCurrentMapCallback())
+					context.SendMessage("osu!api timed out while trying to get beatmap information");
 			}
 			catch (Exception e)
 			{
 				Logger.Log(LogLevel.Error, $"MapManagerBehavior: Exception while trying to get beatmap information for map {beatmapShell.Id}, {e}");
-				context.SendMessage("Internal error while trying to get beatmap information");
+				if (IsCurrentMapCallback())
+					context.SendMessage("Internal error while trying to get beatmap information");
 			}
 		}
 

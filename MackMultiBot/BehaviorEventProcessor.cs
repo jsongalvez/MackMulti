@@ -258,7 +258,11 @@ namespace MackMultiBot
 				{
 					var behaviorEvent = eventExecution.BehaviorEvent;
 
-					var instance = Activator.CreateInstance(behaviorEvent.BehaviorType, new BehaviorEventContext(lobby)) as IBehavior;
+					using var cts = new CancellationTokenSource();
+					var executionToken = cts.Token;
+					var timedOut = 0;
+
+					var instance = Activator.CreateInstance(behaviorEvent.BehaviorType, new BehaviorEventContext(lobby, executionToken)) as IBehavior;
 
 					try
 					{
@@ -279,14 +283,22 @@ namespace MackMultiBot
 								await (Task)methodTask;
 
 							// If the behavior class implements IBehaviorDataConsumer, save the data
-							if (instance is IBehaviorDataConsumer dataBehavior)
+							if (Volatile.Read(ref timedOut) == 0 && !executionToken.IsCancellationRequested && instance is IBehaviorDataConsumer dataBehavior)
 								await dataBehavior.SaveData();
 						});
 
-						await Task.WhenAny(executeEventTask, Task.Delay(TimeSpan.FromSeconds(15)));
+						var completed = await Task.WhenAny(executeEventTask, Task.Delay(TimeSpan.FromSeconds(15)));
 
-						if (!executeEventTask.IsCompleted)
+						if (completed != executeEventTask)
+						{
+							Interlocked.Exchange(ref timedOut, 1);
+							cts.Cancel();
 							Logger.Log(LogLevel.Error, $"BehaviorEventProcessor: Timeout while executing callback {behaviorEvent.Name}.{behaviorEvent.Method.Name}()");
+						}
+						else
+						{
+							await executeEventTask;
+						}
 					}
 					catch (Exception e)
 					{

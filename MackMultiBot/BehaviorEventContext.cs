@@ -5,9 +5,13 @@ using OsuSharp;
 
 namespace MackMultiBot
 {
-	public class BehaviorEventContext(ILobby lobby)
+	public class BehaviorEventContext(ILobby lobby, CancellationToken executionToken = default)
 	{
 		public ILobby Lobby { get; init; } = lobby;
+
+		public CancellationToken ExecutionToken { get; } = executionToken;
+
+		public bool IsExecutionCancelled => ExecutionToken.IsCancellationRequested;
 
 		public MultiplayerLobby MultiplayerLobby => Lobby.MultiplayerLobby!;
 
