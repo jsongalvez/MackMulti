@@ -167,11 +167,56 @@ namespace MackMultiBot.Behaviors
 				&& context.MultiplayerLobby.CurrentBeatmap?.Id == beatmapShell.Id;
 
 			// Prevents the bot from applying the same map repeatedly
-			if (beatmapShell.Id == Data.LastBotAppliedBeatmapId)
-			{
+			bool isBotApplied = beatmapShell.Id == Data.LastBotAppliedBeatmapId;
+			if (isBotApplied)
 				Data.LastBotAppliedBeatmapId = 0;
+
+			if (beatmapShell.Id == Data.PendingResetBeatmapId && Data.PendingResetBeatmapId > 0)
+			{
+				Data.PendingResetBeatmapId = 0;
+				Data.CurrentRuleset = Ruleset.Osu;
+				Data.LastValidBeatmapId = beatmapShell.Id;
+				Data.RequiresDoubleTime = false;
+
+				if (Data.LastOsuBeatmapInfo != null && Data.LastOsuBeatmapInfo.Id == beatmapShell.Id)
+				{
+					Data.BeatmapInfo = Data.LastOsuBeatmapInfo;
+				}
+				else
+				{
+					Data.BeatmapInfo = new BeatmapInformation { Id = beatmapShell.Id };
+					try
+					{
+						var resetBeatmapInfo = await context.UsingApiClient(async (apiClient) => await apiClient.GetBeatmapAsync(beatmapShell.Id));
+						if (!IsCurrentMapCallback())
+							return;
+
+						if (resetBeatmapInfo != null)
+						{
+							var resetBeatmapSet = (resetBeatmapInfo as Beatmap)?.Set;
+							Data.BeatmapInfo = new BeatmapInformation
+							{
+								Id = resetBeatmapInfo.Id,
+								SetId = resetBeatmapInfo.SetId,
+								Name = resetBeatmapSet?.Title ?? string.Empty,
+								Artist = resetBeatmapSet?.Artist ?? string.Empty,
+								Length = resetBeatmapInfo.TotalLength,
+								DrainLength = resetBeatmapInfo.HitLength,
+								StarRating = resetBeatmapInfo.DifficultyRating
+							};
+						}
+					}
+					catch (Exception e)
+					{
+						Logger.Log(LogLevel.Warn, $"MapManagerBehavior: Failed to hydrate reset beatmap {beatmapShell.Id}: {e}");
+					}
+				}
+
 				return;
 			}
+
+			if (isBotApplied)
+				return;
 
 			try
 			{
@@ -257,6 +302,18 @@ namespace MackMultiBot.Behaviors
 
 		[BotEvent(BotEventType.HostChanged)]
 		public void OnHostChanged() => Data.RuleOverrideActive = false;
+
+		[BotEvent(BotEventType.PlayerDisconnected)]
+		public void OnPlayerDisconnected(PlayerDisconnectedSnapshot snapshot)
+		{
+			if (Data.CurrentRuleset == Ruleset.Osu || (!snapshot.WasHost && !snapshot.LobbyEmpty))
+				return;
+
+			if (context.MultiplayerLobby.MatchInProgress)
+				return;
+
+			ResetNonStandardMode();
+		}
 
 		[BotEvent(BotEventType.MatchStarted)]
 		public async void OnMatchStarted()
@@ -365,6 +422,25 @@ namespace MackMultiBot.Behaviors
 			context.SendMessage($"!mp map {beatmapId} 0");
 		}
 
+		void ResetNonStandardMode()
+		{
+			var previousRuleset = Data.CurrentRuleset;
+			int fallbackBeatmapId = Data.LastOsuBeatmapId > 0
+				? Data.LastOsuBeatmapId
+				: MapManagerBehaviorData.DefaultOsuBeatmapId;
+
+			context.Lobby.TimerHandler?.FindOrCreateTimer("AutoStartTimer").Stop();
+
+			var skipVote = context.Lobby.VoteHandler?.FindOrCreateVote("skip", "Skip the host", 0.3);
+			if (skipVote != null)
+				skipVote.RequiredVotesOverride = null;
+
+			Data.PendingResetBeatmapId = fallbackBeatmapId;
+
+			Logger.Log(LogLevel.Info, $"MapManagerBehavior: Resetting lobby from {previousRuleset} to osu!standard beatmap {fallbackBeatmapId}");
+			ApplyBeatmap(fallbackBeatmapId);
+		}
+
 		void SetRulesetSkipThreshold(BeatmapExtended beatmapInfo)
 		{
 			var skipVote = context.Lobby.VoteHandler?.FindOrCreateVote("skip", "Skip the host", 0.3);
@@ -395,6 +471,8 @@ namespace MackMultiBot.Behaviors
 				};
 
 				Data.LastValidBeatmapId = Data.BeatmapInfo.Id;
+				Data.CurrentRuleset = beatmapInfo.Ruleset;
+				Data.PendingResetBeatmapId = 0;
 				Data.LastBotAppliedBeatmapId = 0;
 				Data.RequiresDoubleTime = false;
 
@@ -426,6 +504,13 @@ namespace MackMultiBot.Behaviors
 				};
 
 				Data.LastValidBeatmapId = Data.BeatmapInfo.Id;
+				Data.CurrentRuleset = beatmapInfo.Ruleset;
+				Data.PendingResetBeatmapId = 0;
+				if (beatmapInfo.Ruleset == Ruleset.Osu && (mods & (int)Mods.DoubleTime) == 0)
+				{
+					Data.LastOsuBeatmapId = Data.BeatmapInfo.Id;
+					Data.LastOsuBeatmapInfo = Data.BeatmapInfo;
+				}
 				Data.LastBotAppliedBeatmapId = 0;
 				Data.RequiresDoubleTime = (mods & (int)Mods.DoubleTime) != 0;
 
