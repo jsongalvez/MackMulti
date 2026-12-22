@@ -174,6 +174,7 @@ namespace MackMultiBot.Behaviors
 			if (beatmapShell.Id == Data.PendingResetBeatmapId && Data.PendingResetBeatmapId > 0)
 			{
 				Data.PendingResetBeatmapId = 0;
+				Data.PendingModeResetAfterMatch = false;
 				Data.CurrentRuleset = Ruleset.Osu;
 				Data.LastValidBeatmapId = beatmapShell.Id;
 				Data.RequiresDoubleTime = false;
@@ -310,7 +311,10 @@ namespace MackMultiBot.Behaviors
 				return;
 
 			if (context.MultiplayerLobby.MatchInProgress)
+			{
+				Data.PendingModeResetAfterMatch = true;
 				return;
+			}
 
 			ResetNonStandardMode();
 		}
@@ -393,6 +397,20 @@ namespace MackMultiBot.Behaviors
 			}
 
 			Data.PlayersToPing.Clear();
+
+			ReconcilePostMatchModeReset();
+		}
+
+		[BotEvent(BotEventType.MatchAborted)]
+		public void OnMatchAborted() => ReconcilePostMatchModeReset();
+
+		void ReconcilePostMatchModeReset()
+		{
+			if (Data.CurrentRuleset != Ruleset.Osu && (Data.PendingModeResetAfterMatch || context.MultiplayerLobby.Players.Count == 0))
+			{
+				Data.PendingModeResetAfterMatch = false;
+				ResetNonStandardMode();
+			}
 		}
 
 		#endregion
@@ -473,6 +491,7 @@ namespace MackMultiBot.Behaviors
 				Data.LastValidBeatmapId = Data.BeatmapInfo.Id;
 				Data.CurrentRuleset = beatmapInfo.Ruleset;
 				Data.PendingResetBeatmapId = 0;
+				Data.PendingModeResetAfterMatch = false;
 				Data.LastBotAppliedBeatmapId = 0;
 				Data.RequiresDoubleTime = false;
 
@@ -506,6 +525,7 @@ namespace MackMultiBot.Behaviors
 				Data.LastValidBeatmapId = Data.BeatmapInfo.Id;
 				Data.CurrentRuleset = beatmapInfo.Ruleset;
 				Data.PendingResetBeatmapId = 0;
+				Data.PendingModeResetAfterMatch = false;
 				if (beatmapInfo.Ruleset == Ruleset.Osu && (mods & (int)Mods.DoubleTime) == 0)
 				{
 					Data.LastOsuBeatmapId = Data.BeatmapInfo.Id;
