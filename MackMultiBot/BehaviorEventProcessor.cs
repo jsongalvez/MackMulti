@@ -171,16 +171,6 @@ namespace MackMultiBot
 
 		private async void OnMessageReceived(IPrivateIrcMessage msg)
 		{
-			//if (msg.Recipient != lobby.MultiplayerLobby?.ChannelName)
-			//{
-			//	if (msg.IsBanchoBotMessage)
-			//	{
-			//		await ExecuteBotCallback(BotEventType.BanchoBotMessageReceived, msg);
-			//	}
-
-			//	return;
-			//}
-
 			await ExecuteBotCallback(BotEventType.MessageReceived, msg);
 		}
 

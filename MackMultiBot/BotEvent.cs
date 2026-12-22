@@ -24,7 +24,6 @@ namespace MackMultiBot
 
 		// Bancho Events
 		MessageReceived,
-		BanchoBotMessageReceived,
 		MatchStarted,
 		MatchFinished,
 		MatchAborted,
