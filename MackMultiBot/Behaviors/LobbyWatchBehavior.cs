@@ -87,7 +87,7 @@ namespace MackMultiBot.Behaviors
 				}
 				catch (Exception e)
 				{
-					Logger.Log(LogLevel.Warn, $"LobbyWatchBehavior: Check or recovery failed for {room.ChannelName}: {e.Message}");
+					Logger.Log(LogLevel.Warn, $"LobbyWatchBehavior: Check or recovery failed for {room.ChannelName}: {e}");
 				}
 				finally
 				{
