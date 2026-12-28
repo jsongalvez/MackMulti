@@ -252,10 +252,9 @@ namespace MackMultiBot
 					var executionToken = cts.Token;
 					var timedOut = 0;
 
-					var instance = Activator.CreateInstance(behaviorEvent.BehaviorType, new BehaviorEventContext(lobby, executionToken)) as IBehavior;
-
 					try
 					{
+						var instance = Activator.CreateInstance(behaviorEvent.BehaviorType, new BehaviorEventContext(lobby, executionToken)) as IBehavior;
 						var eventExecuteItem = eventExecution;
 						object?[] args = behaviorEvent.IgnoreArguments
 							? []
